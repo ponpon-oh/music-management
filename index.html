@@ -251,7 +251,7 @@
   </section>
 
   <section id="v-settings" class="view">
-    <div class="card"><p class="muted" style="margin:0">アプリ版数：<b id="appVer">2026-11-18a</b></p></div>
+    <div class="card"><p class="muted" style="margin:0">アプリ版数：<b id="appVer">2026-11-24a</b></p></div>
     <div class="card"><h2>☁ クラウド同期（複数端末で共有）</h2>
       <p class="muted">Apps ScriptのウェブアプリURLと合言葉を入れ「接続」。空なら端末内のみ保存。</p>
       <label>ウェブアプリURL（/exec）</label><input id="cloudUrlInput" placeholder="https://script.google.com/macros/s/xxxx/exec">
@@ -1529,20 +1529,36 @@ function stockTurnoverMonthlyRows(){
     var end=new Date(Date.UTC(y,m+1,0));
     if((from&&end<from)||(to&&end>to))continue;
     var s=stockSaleRateStats(30,fmtISO(new Date(y,m+1,0)));
-    rows.push({key:y+'-'+('0'+(m+1)).slice(-2),date:fmtISO(new Date(y,m+1,0)),soldWithin:s.soldWithin,activeSelling:s.activeSelling,sold:s.sold,eligible:s.eligible,rate:s.rate});
+    var three=stockSaleRateStats(90,fmtISO(new Date(y,m+1,0)));
+    var six=stockSaleRateStats(180,fmtISO(new Date(y,m+1,0)));
+    rows.push({key:y+'-'+('0'+(m+1)).slice(-2),date:fmtISO(new Date(y,m+1,0)),soldWithin:s.soldWithin,activeSelling:s.activeSelling,sold:s.sold,eligible:s.eligible,rate:s.rate,three:three,six:six});
   }
   return rows;
 }
 function stockTurnoverMonthlyHtml(rows){
-  return '<div class="card" style="margin-top:12px"><h3>📈 1カ月以内在庫回転率の月ごとの推移</h3>'
+  return '<div class="card" style="margin-top:12px"><h3>📈 在庫回転率の月ごとの推移</h3>'
     +'<p class="muted">各月の最終日時点で集計します。今月は月末前のため表示しません。月末までに売れた商品は売却済み、月末より後に売れた商品は当時の販売中として扱います。過去のステータス変更履歴は保存されていないため、販売開始日と売却日から復元した値です。上の期間指定とカテゴリ・小カテゴリ・担当者の絞り込みを反映し、販路の絞り込みは適用しません。</p>'
-    +(rows.length?'<div style="height:260px"><canvas id="turnoverChart"></canvas></div><div style="overflow-x:auto"><table><tr><th>月末</th><th>1カ月以内在庫回転率</th><th>30日以内に売却</th><th>販売中</th><th>期間を集計する売却済み</th></tr>'
-      +rows.map(function(r){return '<tr><td>'+esc(r.date)+'</td><td>'+(r.rate==null?'—':r.rate+'%')+'</td><td>'+r.soldWithin+'件</td><td>'+r.activeSelling+'件</td><td>'+r.sold+'件</td></tr>';}).join('')+'</table></div>':'<div class="loading">この条件で確定済みの月末データはありません</div>')+'</div>';
+    +(rows.length?'<div style="height:260px"><canvas id="turnoverChart"></canvas></div><div style="overflow-x:auto"><table><tr><th>月末</th><th>1カ月以内在庫回転率</th><th>3カ月以内在庫回転率</th><th>6カ月以内在庫回転率</th><th>30日以内に売却</th><th>販売中</th><th>期間を集計する売却済み</th></tr>'
+      +rows.map(function(r){return '<tr><td>'+esc(r.date)+'</td><td>'+(r.rate==null?'—':r.rate+'%')+'</td><td>'+(r.three.rate==null?'—':r.three.rate+'%')+'</td><td>'+(r.six.rate==null?'—':r.six.rate+'%')+'</td><td>'+r.soldWithin+'件</td><td>'+r.activeSelling+'件</td><td>'+r.sold+'件</td></tr>';}).join('')+'</table></div>':'<div class="loading">この条件で確定済みの月末データはありません</div>')+'</div>';
 }
 function drawStockTurnoverChart(rows){
   if(turnoverChart){turnoverChart.destroy();turnoverChart=null;}
   var cv=$('turnoverChart');if(!cv||typeof Chart==='undefined'||!rows.length)return;
-  turnoverChart=new Chart(cv,{type:'line',data:{labels:rows.map(function(r){return monthLabel(r.key);}),datasets:[{label:'1カ月以内在庫回転率',data:rows.map(function(r){return r.rate;}),borderColor:'#00695c',backgroundColor:'#00695c',tension:.25,fill:false,pointRadius:4,spanGaps:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){var r=rows[c.dataIndex];return (r.rate==null?'—':r.rate+'%')+'（'+r.soldWithin+'件 ÷ '+r.eligible+'件）';}}}},scales:{y:{min:0,max:100,ticks:{callback:function(v){return v+'%';}}}}}});
+  var series=[
+    {label:'1カ月以内',key:null,color:'#00695c',point:'circle',dash:[]},
+    {label:'3カ月以内',key:'three',color:'#1565c0',point:'triangle',dash:[8,4]},
+    {label:'6カ月以内',key:'six',color:'#ad5100',point:'rect',dash:[2,4]}
+  ];
+  var datasets=series.map(function(line){
+    return {label:line.label,data:rows.map(function(r){return (line.key?r[line.key]:r).rate;}),
+      borderColor:line.color,backgroundColor:line.color,borderDash:line.dash,pointStyle:line.point,pointRadius:4};
+  });
+  turnoverChart=new Chart(cv,{type:'line',data:{labels:rows.map(function(r){return monthLabel(r.key);}),datasets:datasets},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:true,labels:{usePointStyle:true}},tooltip:{callbacks:{label:function(c){
+        var r=rows[c.dataIndex],key=series[c.datasetIndex].key,s=key?r[key]:r;
+        return c.dataset.label+' '+s.rate+'%（'+s.soldWithin+'件 ÷ '+s.eligible+'件）';
+      }}}},scales:{y:{min:0,max:100,ticks:{callback:function(v){return v+'%';}}}}}});
 }
 function loadAnalysis(){
   if(!CFG||!$('analysisBody'))return;
