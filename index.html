@@ -122,7 +122,6 @@
 <nav>
   <button data-v="buy" class="active">🛒仕入れ管理</button>
   <button data-v="manage">📋在庫/出荷管理</button>
-  <button data-v="accessories">🪛付属品</button>
   <button data-v="analysis">📈売上分析</button>
   <button data-v="settings">⚙️設定</button>
 </nav>
@@ -166,12 +165,6 @@
       <div id="listingAuditDetail" style="display:none;margin-top:10px"></div>
       <div id="unlistedBox" style="display:none;margin-top:8px"></div>
       <div class="hr"></div>
-      <details id="standaloneAccessoryDetails"><summary style="cursor:pointer;font-weight:700">🪛 付属品の単品販売・出荷依頼</summary>
-        <p class="muted">付属品タブで単品価格と送料パターンを登録してください。出荷依頼時は数量と販路を選びます。販売単価は今回の実売価格に変更でき、販路手数料と登録済みの送料を差し引いて利益を計算します。</p>
-        <div id="standaloneAccessoryList" class="acc-table-wrap"></div>
-        <div id="standaloneAccessoryForm" style="margin-top:12px"></div>
-        <div id="standaloneAccessoryOut"></div>
-      </details>
     </div>
     <div class="card" id="delistCard" style="display:none;border-color:#ffcc80;background:#fffdf7">
       <h2>🔻 取り下げ待ち（他サイトの出品）</h2>
@@ -187,7 +180,6 @@
         <div><label>発送方法（自動）</label><input id="shipMethodAuto" readonly style="background:#f5f5f5"></div>
         <div><label>本体の販売価格</label><input type="number" id="shipPrice" oninput="calcShip()"></div>
       </div>
-      <div id="shipAccessoryBox" class="card" style="display:none;margin-top:12px;background:#f8fbfa"><h3>🪛 同梱する付属品</h3><p class="muted">ギター・ベースと一緒に発送します。付属品を追加しても送料は増やさず、全額を本体の利益から引きます。</p><div id="shipAccessoryRows"></div><button class="btn ghost sm" onclick="addShipAccessoryRow()">＋ 付属品を追加</button></div>
       <div id="shipCalc" style="margin-top:8px"></div><div class="hr"></div>
       <button class="btn accent" id="shipGo" onclick="doShip(true)">✅ 在庫から差引 ＆ LINEを開く</button>
       <button class="btn ghost" id="shipOnlyGo" onclick="doShip(false)">在庫差引のみ</button>
@@ -200,28 +192,6 @@
     <div class="card"><div style="cursor:pointer" onclick="toggleLog('ship')"><b>📝 操作ログ（出荷）</b> <span id="logcaret-ship">▼</span></div><div id="logbox-ship" style="display:none;margin-top:8px"></div></div>
   </section>
 
-  <section id="v-accessories" class="view">
-    <div class="card"><h2>🪛 付属品の数量在庫</h2><p class="muted">スタンド・ギグバッグ・ストラップ・チューナーなどを商品IDごとに管理します。色違いは別の商品IDで登録してください。同じ商品の仕入単価が変わった場合は、追加仕入れの単価を記録し、残っている在庫の平均仕入単価を更新します。</p><p class="muted">同梱価格は本体とセットで販売する価格で、付属品に送料はかかりません。単品価格は付属品だけで販売する価格で、登録した送料パターンの送料を付属品の利益から引きます。想定利益率は手数料10％で計算し、実際の売上利益には販売時の販路手数料率を使います。従来の売価は、最初は両方の価格として表示されます。</p><div id="accSummary" class="summary"></div><div id="accList" class="acc-table-wrap"></div></div>
-    <div class="card"><h2>＋ 新しい付属品を登録</h2><div class="row">
-      <div><label>商品ID</label><input id="accNewSku" placeholder="例：AC0005"></div>
-      <div><label>種類</label><select id="accNewType"></select></div>
-      <div><label>商品名</label><input id="accNewName" placeholder="例：GS414B PLUS"></div>
-    </div><div class="row">
-      <div><label>仕入数量</label><input id="accNewQty" type="number" min="1" step="1" value="1"></div>
-      <div><label>仕入単価</label><input id="accNewCost" type="number" min="0" step="1" value="0"></div>
-      <div><label>同梱価格</label><input id="accNewBundlePrice" type="number" min="0" step="1" value="0"></div>
-      <div><label>単品価格</label><input id="accNewStandalonePrice" type="number" min="0" step="1" value="0"></div>
-      <div><label>単品時の送料パターン</label><select id="accNewShipPattern"></select></div>
-      <div><label>発注目安（残り）</label><input id="accNewReorder" type="number" min="0" step="1" value="2"></div>
-    </div><div style="margin-top:10px"><button class="btn" onclick="createAccessorySku()">付属品を登録</button></div></div>
-    <div class="card"><h2>📦 追加仕入れ・在庫調整</h2><div class="row">
-      <div><label>商品</label><select id="accAdjustSku" onchange="accessoryAdjustSkuChange()"></select></div>
-      <div><label>操作</label><select id="accAdjustType" onchange="renderAccessoryPreview()"><option value="receive">追加仕入れ</option><option value="adjust">在庫数を修正</option></select></div>
-      <div><label id="accAdjustQtyLabel">仕入数量</label><input id="accAdjustQty" type="number" min="0" step="1" value="1" oninput="renderAccessoryPreview()"></div>
-      <div id="accAdjustCostWrap"><label>今回の仕入単価</label><input id="accAdjustCost" type="number" min="0" step="1" placeholder="今回の単価を入力" oninput="renderAccessoryPreview()"></div>
-    </div><p id="accAdjustPreview" class="muted"></p><p class="muted">販売時の原価は、その時点の平均仕入単価で確定します。後から仕入れても、過去の売上利益は変わりません。</p><label>メモ（調整時は必須）</label><input id="accAdjustNote" placeholder="例：棚卸しで実数を確認"><div style="margin-top:10px"><button class="btn" onclick="applyAccessoryMovement()">在庫に反映</button></div><h3 style="margin-top:18px">選択中の商品の仕入れ履歴</h3><div id="accPurchaseHistory" class="acc-table-wrap"></div></div>
-    <div class="card"><h2>📝 最近の付属品入出庫</h2><div id="accMovements" class="acc-table-wrap"></div></div>
-  </section>
 
   <section id="v-analysis" class="view">
     <div id="anKpis"></div>
@@ -247,11 +217,10 @@
       </div>
     </div>
     <div id="analysisBody"><div class="loading">読み込み中…</div></div>
-    <div id="accessoryAnalysis"></div>
   </section>
 
   <section id="v-settings" class="view">
-    <div class="card"><p class="muted" style="margin:0">アプリ版数：<b id="appVer">2026-11-24a</b></p></div>
+    <div class="card"><p class="muted" style="margin:0">アプリ版数：<b id="appVer">2026-11-29a</b></p></div>
     <div class="card"><h2>☁ クラウド同期（複数端末で共有）</h2>
       <p class="muted">Apps ScriptのウェブアプリURLと合言葉を入れ「接続」。空なら端末内のみ保存。</p>
       <label>ウェブアプリURL（/exec）</label><input id="cloudUrlInput" placeholder="https://script.google.com/macros/s/xxxx/exec">
@@ -276,7 +245,6 @@
     <div class="card"><h2>動作状態</h2><div id="setOpcond"></div><button class="btn ghost sm" onclick="addSetRow('opcond')">＋行</button><button class="btn sm" onclick="saveSet('op_conditions')">保存</button></div>
     <div class="card"><h2>ステータス</h2><p class="muted">※「売却済み」は集計の予約名。残してください。</p><div id="setStatus"></div><button class="btn ghost sm" onclick="addSetRow('status')">＋行</button><button class="btn sm" onclick="saveSet('statuses')">保存</button></div>
     <div class="card"><h2>販売期間の色分け</h2><div id="setPColor"></div><button class="btn ghost sm" onclick="addSetRow('pcolor')">＋行</button><button class="btn sm" onclick="saveSet('period_colors')">保存</button></div>
-    <div class="card"><h2>🪛 付属品の種類</h2><p class="muted">ここで追加した種類が、付属品の新規登録で選べます。名前を変えると既存の付属品にも反映します。使用中の種類は削除できません。</p><div id="setAccessoryTypes"></div><button class="btn ghost sm" onclick="addAccessoryTypeRow()">＋ 種類を追加</button> <button class="btn sm" onclick="saveAccessoryTypes()">種類を保存</button></div>
     <div class="card"><details><summary style="cursor:pointer;color:var(--sub);font-weight:700">🔧 バックアップ・データ取り込み</summary><div style="margin-top:10px">
       <button class="btn sm" onclick="doExport()">⬇ JSONエクスポート</button>
       <button class="btn ghost sm" onclick="document.getElementById('importFile').click()">⬆ JSONインポート</button>
@@ -352,7 +320,7 @@ function doLogout(){ sb.auth.signOut(); CFG=null; STOCK=[]; }
 document.querySelectorAll('nav button').forEach(function(b){
   b.onclick=function(){document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('active')});document.querySelectorAll('.view').forEach(function(x){x.classList.remove('active')});
     b.classList.add('active');$('v-'+b.dataset.v).classList.add('active');var v=b.dataset.v;
-    if(v==='analysis'){renderDash(dashFromStock());loadAnalysis();}if(v==='settings')renderSettings();if(v==='manage'){renderManage();closeShip();}if(v==='accessories')renderAccessories();};
+    if(v==='analysis'){renderDash(dashFromStock());loadAnalysis();}if(v==='settings')renderSettings();if(v==='manage'){renderManage();closeShip();}};
 });
 
 /* ====== データ読込（ログイン後に1回、全件を取得してメモリ保持） ====== */
@@ -674,7 +642,7 @@ function renderSummary(){var sc={},cc={};STOCK.forEach(function(x){sc[x.status]=
   $('stockSummary').innerHTML='<div><div class="muted">ステータス別</div>'+CFG.statuses.map(function(s){return '<span class="chip">'+esc(s)+' <b>'+(sc[s]||0)+'</b></span>';}).join('')+'</div><div><div class="muted">カテゴリ別在庫</div>'+catNames().map(function(c){return '<span class="chip">'+esc(c)+' <b>'+(cc[c]||0)+'</b></span>';}).join('')+'</div>';}
 function renderManage(){
   $('mSearchClear').hidden=!$('mSearch').value;
-  var el=$('manageList');if(!CFG||!el)return;renderSummary();updateUnlistedBadge();renderStandaloneAccessoryList();buildDataLists();
+  var el=$('manageList');if(!CFG||!el)return;renderSummary();updateUnlistedBadge();buildDataLists();
   var duplicates=buildDuplicateIndex(STOCK,state.duplicateLinks,state.duplicateAutoExclusions,state.duplicateDismissals),duplicateBtn=$('duplicateOnlyBtn');
   duplicateBtn.textContent='⚠ 重複ありのみ（'+duplicates.byId.size+'点）';
   var q=$('mSearch').value.trim(),showImg=$('showImg').checked,pMin=$('pMin').value,pMax=$('pMax').value,hasR=(pMin!==''||pMax!=='');
@@ -789,7 +757,6 @@ function selShip(id){SEL.ship=STOCK.filter(function(x){return x.id===id;})[0];va
   $('shipSel').innerHTML=homeAlert+'<div class="row" style="align-items:center"><div style="flex:0">'+(x.photo?'<img class="thumb" src="'+esc(x.photo)+'">':'')+'</div><div><b>'+esc(x.id)+'</b> '+esc(x.maker)+' '+esc(x.name)+'<br><span class="muted">仕入れ総額 '+yen(itemTotalCost(x))+'円'+(x.listDate?' ・ 販売日 '+esc(x.listDate):'')+'</span></div></div>';
   $('shipPattern').value=x.shipPattern||'';
   var chs=channelNames();for(var i=0;i<chs.length;i++){if(x.prices&&x.prices[chs[i]]){$('shipChannel').value=chs[i];break;}}
-  $('shipAccessoryRows').innerHTML='';$('shipAccessoryBox').style.display=(x.category==='ギター'||x.category==='ベース')?'block':'none';
   shipChannelChange();$('shipPanel').scrollIntoView({behavior:'smooth',block:'start'});}
 function closeShip(){var el=$('shipPanel');if(el)el.style.display='none';SEL.ship=null;}
 function shipPatternChange(){$('shipMethodAuto').value=patternMethod($('shipPattern').value)||'（未設定）';calcShip();}
@@ -797,8 +764,8 @@ function shipChannelChange(){var x=SEL.ship;if(!x)return;var ch=$('shipChannel')
   var dp=shipDefaultForChannel(ch);if(dp)$('shipPattern').value=dp;
   shipPatternChange();}
 function calcShip(){var x=SEL.ship;if(!x)return;var ch=$('shipChannel').value,pat=$('shipPattern').value,price=Number($('shipPrice').value)||0;
-  var calc=calculateOrder(x,ch,pat,price,false);
-  $('shipCalc').innerHTML='<div class="msgbox">本体 '+yen(price)+'円 ＋ 付属品 '+yen(calc.accessoryRevenue)+'円 ＝ 注文総額 '+yen(calc.totalRevenue)+'円<br>販路手数料 '+yen(calc.fee)+'円 ・ 送料 '+yen(calc.shipping)+'円（全額本体）<br><b>本体利益 '+profitHtml(calc.mainProfit)+' ＋ 付属品利益 '+profitHtml(calc.accessoryProfit)+' ＝ 注文利益 '+profitHtml(calc.profit)+'</b></div>'+(calc.error?'<div class="acc-alert">'+esc(calc.error)+'</div>':'');}
+  var calc=calculateMainShipment(x,ch,pat,price);
+  $('shipCalc').innerHTML='<div class="msgbox">販路手数料 '+yen(calc.fee)+'円 ・ 送料 '+yen(calc.shipping)+'円<br><b>本体利益 '+profitHtml(calc.profit)+'</b></div>';}
 async function doShip(){var x=SEL.ship;if(!x)return;var ch=$('shipChannel').value,pat=$('shipPattern').value,price=Number($('shipPrice').value)||0;
   if(!pat){toast('送料パターンを選んでください');return;}if(!price){toast('販売価格を入力してください');return;}
   var method=patternMethod(pat),ship=patternFee(pat),profit=calcProfit(price,x.cost,feeOf(ch),ship),today=todayStr();
@@ -845,7 +812,6 @@ function renderSettings(){
   $('setChDef').innerHTML=(CFG.channelShipDefault||[]).map(function(d){return setRow('chdef',d.channel,d.shipPattern);}).join('');
   $('setStatus').innerHTML=CFG.statuses.map(function(s){return setRow('status',s);}).join('');
   $('setPColor').innerHTML=CFG.periodColors.map(function(r){return setRow('pcolor',r.min,(r.max===99999?'':r.max),r.color,r.basis);}).join('');
-  renderAccessoryTypesSettings();
 }
 function renderPeriodExcludedChannels(){var el=$('setPeriodExcludedChannels');if(!el)return;var selected=state.settings.periodExcludedChannels||[],names=channelNames().slice();selected.forEach(function(n){if(names.indexOf(n)<0)names.push(n);});
   el.innerHTML=names.length?names.map(function(n){return '<label class="switch" style="display:inline-flex;margin:0 12px 10px 0"><input type="checkbox" class="period-excluded-channel" value="'+esc(n)+'"'+(selected.indexOf(n)>=0?' checked':'')+'> '+esc(n)+(channelNames().indexOf(n)<0?'（販路設定から削除済み）':'')+'</label>';}).join(''):'<p class="muted">先に販路を登録してください。</p>';}
@@ -1120,7 +1086,7 @@ function buildCFG(){var s=state.settings;var subs={};s.subcategories.forEach(fun
     channels:s.channels.map(function(c){return {'販路名':c.name,'手数料率(%)':Number(c.fee)};}),shipMethodNames:s.shipMethods.slice(),
     shipPatterns:s.shipPatterns.map(function(p){return {name:p.name,amount:Number(p.amount)||0,method:p.method};}),statuses:s.statuses.slice(),opConditions:s.opConditions.slice(),opNoteTargets:(s.opNoteTargets||[]).slice(),catDefaults:(s.catDefaults||[]).slice(),opStatusMap:(s.opStatusMap||[]).slice(),channelShipDefault:(s.channelShipDefault||[]).slice(),periodExcludedChannels:(s.periodExcludedChannels||[]).slice(),
     periodColors:s.periodColors.map(function(r){return {min:Number(r.min)||0,max:(r.max==null||r.max===''?99999:Number(r.max)),color:r.color,basis:r.basis||''};}),conditions:CONDITIONS};}
-function rebuildAll(){CFG=buildCFG();STOCK=state.items;buySuggestionsDirty=true;STOCK.forEach(function(x){if(!x.listings||typeof x.listings!=='object')x.listings={};});STOCK.forEach(computeProfits);fillSelectors();renderDelist();renderManage();renderShipList();renderDash(dashFromStock());renderAccessories();if(document.getElementById('v-analysis').classList.contains('active'))loadAnalysis();if(document.getElementById('v-settings').classList.contains('active'))renderSettings();refreshOpenLogs();}
+function rebuildAll(){CFG=buildCFG();STOCK=state.items;buySuggestionsDirty=true;STOCK.forEach(function(x){if(!x.listings||typeof x.listings!=='object')x.listings={};});STOCK.forEach(computeProfits);fillSelectors();renderDelist();renderManage();renderShipList();renderDash(dashFromStock());if(document.getElementById('v-analysis').classList.contains('active'))loadAnalysis();if(document.getElementById('v-settings').classList.contains('active'))renderSettings();refreshOpenLogs();}
 function nextId(prefix){var mx=state.counters[prefix]||0;var re=new RegExp('^'+prefix+'(\\d+)$');state.items.forEach(function(x){var m=re.exec(x.id);if(m)mx=Math.max(mx,parseInt(m[1],10));});var n=mx+1;state.counters[prefix]=n;return prefix+('0000'+n).slice(-4);}
 function logAction(type,itemId,name,detail,revert){state.logs.push({id:++state.logSeq,at:nowStr(),type:type,item_id:itemId,name:name,detail:detail,state:'有効',revert:revert||null});}
 function applyRevert(it,rev){Object.keys(rev).forEach(function(k){it[k]=rev[k];});}
@@ -1239,20 +1205,19 @@ function doShip(sendLine){var x=SEL.ship;if(!x)return;
   var ch=$('shipChannel').value,pat=$('shipPattern').value,price=Number($('shipPrice').value);
   if(!pat){toast('送料パターンを選んでください');return;}
   if(!Number.isFinite(price)||price<=0){toast('本体の販売価格を入力してください');return;}
-  var calc=calculateOrder(x,ch,pat,price,true);if(calc.error){toast(calc.error);return;}
+  if(!ch){toast('販路を選んでください');return;}
+  var calc=calculateMainShipment(x,ch,pat,price);
   var today=todayStr(),method=patternMethod(pat),orderId='O'+today.replace(/\//g,'')+'-'+('0000'+(++state.orderSeq)).slice(-4);
   var msg='【出荷依頼】\n商品ID：'+x.id+'\nメーカー：'+x.maker+'\n商品名：'+x.name;
-  if(calc.lines.length)msg+='\n同梱付属品：'+calc.lines.map(function(a){return a.type+'｜'+a.name+(a.qty>1?' ×'+a.qty:'');}).join('、');
   msg+='\n発送方法：'+method+'\n依頼日：'+today;
   var before={status:x.status,shipPattern:x.shipPattern,channel:x.channel,salePrice:x.salePrice,profit:x.profit,shipDate:x.shipDate,saleDate:x.saleDate,home:x.home};
-  x.status='売却済み';x.shipPattern=pat;x.channel=ch;x.salePrice=price;x.profit=calc.mainProfit;x.shipDate=today;x.saleDate=today;x.home=false;computeProfits(x);
-  calc.lines.forEach(function(a){var sku=findAccessory(a.sku);sku.qty-=a.qty;state.accessoryMovements.push({id:++state.accessoryMoveSeq,at:nowStr(),sku:a.sku,type:'販売',qty:-a.qty,unitCost:a.unitCost,avgCostAfter:sku.avgCost,stockAfter:sku.qty,orderId:orderId,note:x.id+' と同梱'});});
-  state.orders.push({id:orderId,mainItemId:x.id,date:today,channel:ch,mainPrice:price,mainCost:itemTotalCost(x),mainFee:calc.mainFee,mainProfit:calc.mainProfit,shipping:calc.shipping,accessories:calc.lines,totalRevenue:calc.totalRevenue,totalCost:calc.totalCost,fee:calc.fee,profit:calc.profit,status:'有効'});
-  logAction('出荷',x.id,x.name,ch+' 注文総額 '+calc.totalRevenue+'円 / 利益 '+calc.profit+'円 / '+method+'('+pat+')'+(calc.lines.length?' / 付属品 '+calc.lines.length+'種':''),{item:before,orderId:orderId});
+  x.status='売却済み';x.shipPattern=pat;x.channel=ch;x.salePrice=price;x.profit=calc.profit;x.shipDate=today;x.saleDate=today;x.home=false;computeProfits(x);
+  state.orders.push({id:orderId,mainItemId:x.id,date:today,channel:ch,mainPrice:price,mainCost:itemTotalCost(x),mainFee:calc.fee,mainProfit:calc.profit,shipping:calc.shipping,accessories:[],totalRevenue:price,totalCost:itemTotalCost(x),fee:calc.fee,profit:calc.profit,status:'有効'});
+  logAction('出荷',x.id,x.name,ch+' 注文総額 '+price+'円 / 利益 '+calc.profit+'円 / '+method+'('+pat+')',{item:before,orderId:orderId});
   var ls=x.listings||{},others=channelNames().filter(function(n){return n!==ch&&isUrl(ls[n]);});
   state.delist=state.delist||[];others.forEach(function(n){state.delist.push({id:x.id,name:x.name,channel:n,url:ls[n],at:today});});
   save();
-  var out='<div class="hr"></div><div class="msgbox"><b>本体を売却済みにし、付属品 '+calc.lines.reduce(function(n,a){return n+a.qty;},0)+'点を在庫から差し引きました。</b>\n注文総額 '+yen(calc.totalRevenue)+'円 ・ 注文利益 '+yen(calc.profit)+'円\n送料 '+yen(calc.shipping)+'円は本体に全額計上しています。</div>';
+  var out='<div class="hr"></div><div class="msgbox"><b>本体を売却済みにしました。</b><br>売上 '+yen(price)+'円 ・ 利益 '+yen(calc.profit)+'円</div>';
   if(others.length){out+='<div class="acc-alert"><b>🔻 他サイトの出品を取り下げてください</b></div>';out+=others.map(function(n){return '<p><a class="btn accent" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="'+esc(ls[n])+'">🔻 '+esc(n)+' の出品を開く ↗</a></p>';}).join('');}
   var fullText=msg+(directImg(x.photo)?('\n商品写真：'+directImg(x.photo)):'');
   var openUrl='https://line.me/R/msg/text/?'+encodeURIComponent(fullText);
@@ -1260,7 +1225,7 @@ function doShip(sendLine){var x=SEL.ship;if(!x)return;
   else if(DEMO_MODE){out+='<p class="muted">デモのためLINEは開きません。実際の出荷依頼文：</p><div class="msgbox">'+esc(fullText)+'</div>';}
   else{try{window.open(openUrl,'_blank');}catch(e){}out+='<p><a class="btn accent" style="text-decoration:none;display:inline-block" target="_blank" href="'+openUrl+'">📩 LINEを開く</a></p>';}
   if(x.photo)out+='<img src="'+esc(x.photo)+'" style="max-width:220px;border-radius:8px">';
-  $('shipOut').innerHTML=out;$('shipGo').disabled=true;$('shipOnlyGo').disabled=true;$('shipGo').textContent='完了（差引済み）';renderDelist();renderManage();renderShipList();renderAccessories();renderDash(dashFromStock());refreshOpenLogs();toast('出荷依頼を記録しました');}
+  $('shipOut').innerHTML=out;$('shipGo').disabled=true;$('shipOnlyGo').disabled=true;$('shipGo').textContent='完了（差引済み）';renderDelist();renderManage();renderShipList();renderDash(dashFromStock());refreshOpenLogs();toast('出荷依頼を記録しました');}
 
 function mapLog(g){return {logId:g.id,date:g.at,type:g.type,id:g.item_id,name:g.name,detail:g.detail,state:g.state};}
 function loadLogs(){document.getElementById('logBody').innerHTML=logsTable(state.logs.slice().reverse().slice(0,80).map(mapLog));}
@@ -1275,7 +1240,7 @@ function undo(logId){if(!confirm('この操作を取り消し（削除）しま�
     if(it2){if(g.revert&&g.revert.item)applyRevert(it2,g.revert.item);else{it2.status='未販売';it2.channel='';it2.salePrice='';it2.profit='';it2.shipDate='';it2.saleDate='';}computeProfits(it2);}}
   else if(g.type==='編集'){var it3=state.items.filter(function(x){return x.id===g.item_id;})[0];if(it3&&g.revert){var rev=Object.assign({},g.revert),snap=rev.orderCostSnapshot;delete rev.orderCostSnapshot;applyRevert(it3,rev);if(snap){var oldOrder=(state.orders||[]).filter(function(o){return o.id===snap.id;})[0];if(oldOrder){oldOrder.mainCost=snap.mainCost;oldOrder.mainProfit=snap.mainProfit;oldOrder.totalCost=snap.totalCost;oldOrder.profit=snap.profit;}}computeProfits(it3);}}
   else if(g.type==='削除'){if(g.revert&&!state.items.filter(function(x){return x.id===g.item_id;})[0]){state.items.push(g.revert);STOCK=state.items;}}
-  g.state='取消済';save();renderManage();renderShipList();renderDelist();renderAccessories();renderDash(dashFromStock());loadLogs();refreshOpenLogs();if($('v-analysis').classList.contains('active'))loadAnalysis();toast('取り消しました');}
+  g.state='取消済';save();renderManage();renderShipList();renderDelist();renderDash(dashFromStock());loadLogs();refreshOpenLogs();if($('v-analysis').classList.contains('active'))loadAnalysis();toast('取り消しました');}
 
 function saveSet(table){
   if(table==='cat_defaults'){
@@ -1349,15 +1314,6 @@ function dashFromStock(){
         if(yy===nowY&&mm===nowM){mG+=p;mR+=r;}}
     } else sv+=itemTotalCost(x);
    });
-   standaloneAccessorySales().forEach(function(x){var r=Number(x.salePrice)||0,p=Number(x.profit)||0;
-     if(!byCat['付属品'])byCat['付属品']={sold:0,profit:0,revenue:0};
-     rev+=r;g+=p;byCat['付属品'].sold++;byCat['付属品'].profit+=p;byCat['付属品'].revenue+=r;
-     recent.push({id:x.id,name:x.name,channel:x.channel,salePrice:r,profit:p,date:x.saleDate});
-     var mk=(x.saleDate&&x.saleDate.length>=7)?x.saleDate.substring(0,7).replace('/','-'):'未設定';
-     if(!monthly[mk])monthly[mk]={revenue:0,gross:0};monthly[mk].revenue+=r;monthly[mk].gross+=p;
-     var dt=parseD(x.saleDate);if(dt){var yy=dt.getFullYear(),mm=dt.getMonth()+1;if(fyOf(yy,mm)===curFY)fyG+=p;if(yy===nowY&&mm===nowM){mG+=p;mR+=r;}}
-   });
-   (state.accessorySkus||[]).forEach(function(s){sv+=Math.round((Number(s.qty)||0)*(Number(s.avgCost)||0));});
    recent.sort(function(a,b){return (b.date||'').localeCompare(a.date||'');});
   var months=Object.keys(monthly).filter(function(m){return m!=='未設定';}).sort();
   return {grossProfit:g,stockValue:sv,netProfit:g-sv,marginRate:rev>0?Math.round(g/rev*1000)/10:0,soldRevenue:rev,soldCount:sc,
@@ -1403,7 +1359,7 @@ function monthLabel(k){var m=/^(\d{4})-(\d{2})$/.exec(k);return m?(m[1]+'/'+m[2]
 
 function anItems(){
   var f=anFrom?new Date(anFrom+'T00:00:00'):null,t=anTo?new Date(anTo+'T23:59:59'):null;
-  return STOCK.concat(standaloneAccessorySales()).filter(function(x){
+  return STOCK.filter(function(x){
     if(x.status!=='売却済み')return false;
     if(f||t){var d=parseD(x.saleDate);if(!d)return false;if(f&&d<f)return false;if(t&&d>t)return false;}
     if(anF.cat&&x.category!==anF.cat)return false;
@@ -1456,9 +1412,9 @@ function buildAnAxisBtns(){var el=$('anAxisBtns');if(!el)return;
 function setAnAxis(k){anAxis=k;loadAnalysis();}
 
 function buildAnFilters(){var c=$('anCat');if(!c||!CFG)return;
-  var cats=catNames().slice();if(cats.indexOf('付属品')<0)cats.push('付属品');
+  var cats=catNames().slice();
   c.innerHTML='<option value="">すべて</option>'+opt(cats,anF.cat);c.value=anF.cat;
-  var subs=anF.cat==='付属品'?accessoryTypeNames():(anF.cat?(CFG.subcategories[anF.cat]||[]):allSubNames().concat(accessoryTypeNames()));
+  var subs=anF.cat?(CFG.subcategories[anF.cat]||[]):allSubNames();
   subs=subs.filter(function(x,i){return subs.indexOf(x)===i;});
   if(anF.sub&&subs.indexOf(anF.sub)<0)anF.sub='';
   $('anSub').innerHTML='<option value="">すべて</option>'+opt(subs,anF.sub);$('anSub').value=anF.sub;
@@ -1574,7 +1530,7 @@ function loadAnalysis(){
   var h=(anAxis==='month')?260:Math.max(200,AN_ROWS.length*38+70);
   var html='<div class="hero"><div class="l">'+esc(anLabel)+(fl.length?'　【'+esc(fl.join(' / '))+'】':'')+' の利益（売却済み）</div><div class="n">'+yen(tp)+' 円</div><div class="s">'+items.length+'件 ・ 売上 '+yen(tr)+'円 ・ 利益率 '+rate+'%</div></div>'
    +'<div class="kpis small">'
-   +'<div class="kpi sm"><div class="n">'+items.length+'件</div><div class="l">売却件数（本体・付属品単品）</div></div>'
+   +'<div class="kpi sm"><div class="n">'+items.length+'件</div><div class="l">売却件数（本体）</div></div>'
    +'<div class="kpi sm blue"><div class="n">'+yen(tr)+'円</div><div class="l">売上</div></div>'
    +'<div class="kpi sm"><div class="n">'+yen(tc)+'円</div><div class="l">仕入原価</div></div>'
    +'<div class="kpi sm green"><div class="n">'+yen(items.length?Math.round(tp/items.length):0)+'円</div><div class="l">1件あたり平均利益</div></div>'
@@ -1591,7 +1547,6 @@ function loadAnalysis(){
   $('analysisBody').innerHTML=html;
   drawStockTurnoverChart(turnoverRows);
   drawAnChart(AN_ROWS);
-  renderAccessoryAnalysis(items);
 }
 function anTable(rows){
   if(!rows.length)return '';
@@ -1646,11 +1601,6 @@ function anCsv(){var isM=(anAxis==='month');
 
 function purchaseRecords(){
   var out=STOCK.map(function(x){return {date:x.buyDate||'',id:x.id||'',name:((x.maker?x.maker+' ':'')+(x.name||'')).trim(),category:x.category||'',sub:x.subCategory||'',staff:x.staff||'',qty:1,amount:itemTotalCost(x)};});
-  (state.accessoryMovements||[]).forEach(function(m){
-    if((m.type!=='初回仕入れ'&&m.type!=='追加仕入れ')||!(Number(m.qty)>0))return;
-    var s=findAccessory(m.sku);
-    out.push({date:parseD(m.at)?String(m.at).substring(0,10):'',id:String(m.sku||'')+' #'+m.id,name:s?s.name||'':'',category:'付属品',sub:s?s.type||'':'',staff:'',qty:Number(m.qty),amount:Number(m.qty)*(Number(m.unitCost)||0)});
-  });
   return out;
 }
 function purchaseItems(){
@@ -1689,12 +1639,11 @@ function loadPurchaseAnalysis(){
   if(turnoverChart){turnoverChart.destroy();turnoverChart=null;}
   $('analysisBody').innerHTML='<div class="hero"><div class="l">'+esc(anLabel)+(fl.length?'　【'+esc(fl.join(' / '))+'】':'')+' の仕入金額</div><div class="n">'+yen(total.amount)+' 円</div><div class="s">仕入明細 '+items.length+'件 ・ 仕入数量 '+yen(total.qty)+'点</div></div>'
     +'<div class="kpis small"><div class="kpi sm blue"><div class="n">'+yen(total.amount)+'円</div><div class="l">仕入金額</div></div><div class="kpi sm"><div class="n">'+items.length+'件</div><div class="l">仕入明細</div></div><div class="kpi sm orange"><div class="n">'+yen(total.qty)+'点</div><div class="l">仕入数量</div></div></div>'
-    +'<p class="muted">本体は全ステータスの商品を仕入日・現在登録されている仕入れ総額（仕入価格＋着払い＋修理・パーツ代）で集計します。付属品は初回・追加仕入れの履歴から、数量×当時の単価で集計します。販路は仕入時点では未確定のため対象外です。仕入日がない明細は全期間の総額・明細に含めますが、月ごとの推移・内訳・CSVには表示しません。期間指定中は総額からも除外します。</p>'
+    +'<p class="muted">本体は全ステータスの商品を仕入日・現在登録されている仕入れ総額（仕入価格＋着払い＋修理・パーツ代）で集計します。販路は仕入時点では未確定のため対象外です。仕入日がない明細は全期間の総額・明細に含めますが、月ごとの推移・内訳・CSVには表示しません。期間指定中は総額からも除外します。</p>'
     +(anAxis==='month'&&AN_ROWS.excluded&&AN_ROWS.excluded.count?'<p class="muted">仕入日未設定の '+AN_ROWS.excluded.count+' 件・'+yen(AN_ROWS.excluded.amount)+'円は、月別の表・グラフ・CSVから除外しています。</p>':'')
     +'<div class="card" style="margin-top:12px"><h3>'+esc(anAxisLabel(anAxis))+'</h3>'+(AN_ROWS.length?'<div style="height:'+h+'px"><canvas id="anChart"></canvas></div>':'<div class="loading">この条件の仕入れデータはありません</div>')+'</div>'
     +purchaseTable(AN_ROWS)
     +'<div class="card"><div style="cursor:pointer" onclick="toggleAnDetail()"><b>📄 仕入明細（'+items.length+'件）</b> <span>'+(anDetailOpen?'▲':'▼')+'</span></div><div style="display:'+(anDetailOpen?'block':'none')+';margin-top:8px;overflow-x:auto">'+(anDetailOpen?purchaseDetailTable(items):'')+'</div></div>';
-  $('accessoryAnalysis').innerHTML='';
   drawPurchaseChart(AN_ROWS);
 }
 function purchaseTable(rows){
@@ -1724,141 +1673,17 @@ function purchaseCsv(){var isM=anAxis==='month',out=[[isM?'月':'区分','明細
   AN_ROWS.forEach(function(o){out.push([isM?monthLabel(o.key):o.key,o.count,o.qty,o.amount,o.avg]);});
   dlCsv('仕入分析_'+anAxis+'_'+todayStr().replace(/\//g,'')+'.csv',out);}
 
-/* ====== 新品付属品：商品ID・数量・同梱注文 ====== */
-function accessoryTypeNames(){return (state&&state.settings&&state.settings.accessoryTypes)||[];}
-function renderAccessoryTypesSettings(){var el=$('setAccessoryTypes');if(!el||!state)return;el.innerHTML=accessoryTypeNames().map(function(t){return '<div class="setrow" data-old="'+esc(t)+'"><input class="acc-type-name" aria-label="付属品の種類" value="'+esc(t)+'"><button class="btn danger sm" onclick="this.parentNode.remove()">×</button></div>';}).join('');}
-function addAccessoryTypeRow(){$('setAccessoryTypes').insertAdjacentHTML('beforeend','<div class="setrow" data-old=""><input class="acc-type-name" aria-label="付属品の種類" placeholder="例：ピック"><button class="btn danger sm" onclick="this.parentNode.remove()">×</button></div>');}
-function saveAccessoryTypes(){var rows=Array.from($('setAccessoryTypes').querySelectorAll('.setrow')),names=[],renamed={},kept={};
-  rows.forEach(function(r){var name=r.querySelector('.acc-type-name').value.trim(),old=r.dataset.old||'';if(!name)return;names.push(name);if(old){kept[old]=true;if(old!==name)renamed[old]=name;}});
-  if(!names.length){toast('種類を1つ以上登録してください');return;}
-  if(names.some(function(n){return n.length>30;})||new Set(names).size!==names.length){toast('種類名は30文字以内で、重複しないようにしてください');return;}
-  var inUse=(state.accessorySkus||[]).filter(function(s){return !kept[s.type]&&names.indexOf(s.type)<0;});
-  if(inUse.length){toast('使用中の種類「'+inUse[0].type+'」は削除できません。名前を変える場合は入力欄を書き換えてください');return;}
-  state.accessorySkus.forEach(function(s){if(renamed[s.type])s.type=renamed[s.type];});
-  state.settings.accessoryTypes=names;save();renderAccessoryTypesSettings();renderAccessories();toast('付属品の種類を保存しました');}
 function findAccessory(sku){return (state.accessorySkus||[]).filter(function(x){return x.sku===sku;})[0]||null;}
-function accessoryBundlePrice(s){return Number(s.bundlePrice!=null?s.bundlePrice:s.price)||0;}
-function accessoryStandalonePrice(s){return Number(s.standalonePrice!=null?s.standalonePrice:s.price)||0;}
-function accessoryShipPattern(s){return String(s.standaloneShipPattern||'');}
-var standaloneAccessorySelected='';
-function renderStandaloneAccessoryList(){var el=$('standaloneAccessoryList');if(!el||!state)return;
-  var skus=(state.accessorySkus||[]).slice().sort(function(a,b){return String(a.type||'').localeCompare(String(b.type||'','ja'))||String(a.name||'').localeCompare(String(b.name||'','ja'));});
-  el.innerHTML=skus.length?'<table><tr><th>出荷依頼</th><th>商品ID</th><th>種類・商品名</th><th>在庫</th><th>単品価格</th><th>単品時の送料パターン</th></tr>'+skus.map(function(s){var pat=accessoryShipPattern(s),configured=!!patternMethod(pat);return '<tr><td><button class="btn accent sm" data-sku="'+esc(s.sku)+'" onclick="selectStandaloneAccessory(this.dataset.sku)"'+(Number(s.qty)>0&&configured?'':' disabled')+'>🚚 出荷依頼</button></td><td>'+esc(s.sku)+'</td><td>'+esc(s.type||'')+'｜'+esc(s.name||'')+'</td><td>'+yen(s.qty)+'点</td><td>'+yen(accessoryStandalonePrice(s))+'円</td><td>'+(configured?esc(pat)+'（'+yen(patternFee(pat))+'円）':'<span class="neg">未設定</span>')+'</td></tr>';}).join('')+'</table>':'<p class="muted">付属品がまだ登録されていません。</p>';}
-function selectStandaloneAccessory(sku){var s=findAccessory(sku);if(!s||!(Number(s.qty)>0)){toast('この付属品の在庫がありません');return;}
-  if(!patternMethod(accessoryShipPattern(s))){toast('付属品タブで単品時の送料パターンを設定してください');return;}
-  standaloneAccessorySelected=sku;$('standaloneAccessoryOut').innerHTML='';
-  var ch=channelNames()[0]||'',pat=accessoryShipPattern(s);
-  $('standaloneAccessoryForm').innerHTML='<div class="card" style="background:#f8fbfa"><h3>単品の出荷依頼：'+esc(s.sku)+'｜'+esc(s.type)+'｜'+esc(s.name)+'</h3>'
-    +'<p class="muted">在庫 '+yen(s.qty)+'点 ・ 平均仕入単価 '+yen(s.avgCost)+'円 ・ 単品価格 '+yen(accessoryStandalonePrice(s))+'円</p>'
-    +'<div class="row"><div><label>販路</label><select id="standaloneChannel" onchange="standaloneChannelChange()">'+opt(channelNames(),ch)+'</select></div>'
-    +'<div><label>数量</label><input id="standaloneQty" type="number" min="1" step="1" value="1" oninput="calcStandaloneShip()"></div>'
-    +'<div><label>今回の販売単価</label><input id="standalonePrice" type="number" min="1" step="1" value="'+(accessoryStandalonePrice(s)||'')+'" oninput="calcStandaloneShip()"></div>'
-    +'<div><label>登録済みの送料パターン</label><input readonly value="'+esc(pat)+'（'+yen(patternFee(pat))+'円）" style="background:#f5f5f5"></div>'
-    +'<div><label>発送方法（自動）</label><input readonly value="'+esc(patternMethod(pat))+'" style="background:#f5f5f5"></div></div>'
-    +'<div id="standaloneCalc" style="margin-top:8px"></div><button class="btn accent" id="standaloneGo" onclick="doStandaloneShip(true)">✅ 在庫から差引 ＆ LINEを開く</button> <button class="btn ghost" id="standaloneOnlyGo" onclick="doStandaloneShip(false)">在庫差引のみ</button></div>';
-  if(DEMO_MODE)$('standaloneGo').textContent='✅ デモで在庫から差引';
-  calcStandaloneShip();$('standaloneAccessoryForm').scrollIntoView({behavior:'smooth',block:'nearest'});}
-function standaloneChannelChange(){calcStandaloneShip();}
-function calculateStandaloneAccessorySale(s,ch,qty,unitPrice){var revenue=qty*unitPrice,cost=Math.round(qty*(Number(s.avgCost)||0)),fee=Math.round(revenue*feeOf(ch)/100),shipping=patternFee(accessoryShipPattern(s));
-  return {revenue:revenue,cost:cost,fee:fee,shipping:shipping,profit:revenue-cost-fee-shipping};}
-function calcStandaloneShip(){var s=findAccessory(standaloneAccessorySelected),el=$('standaloneCalc');if(!s||!el)return;
-  var qty=Number($('standaloneQty').value),unitPrice=Number($('standalonePrice').value),ch=$('standaloneChannel').value,pat=accessoryShipPattern(s);
-  if(!validWhole(qty,1)||qty>Number(s.qty)||!validWhole(unitPrice,1)){el.innerHTML='<div class="acc-alert">数量・販売単価・在庫を確認してください。</div>';return;}
-  if(!pat||!patternMethod(pat)){el.innerHTML='<div class="acc-alert">付属品タブで送料パターンを設定してください。</div>';return;}
-  var c=calculateStandaloneAccessorySale(s,ch,qty,unitPrice);
-  el.innerHTML='<div class="msgbox">売上 '+yen(c.revenue)+'円（'+yen(unitPrice)+'円 × '+yen(qty)+'点）<br>仕入原価 '+yen(c.cost)+'円 ・ 販路手数料 '+yen(c.fee)+'円 ・ 送料 '+yen(c.shipping)+'円<br><b>単品販売の利益 '+profitHtml(c.profit)+'</b></div>';}
-function doStandaloneShip(sendLine){var s=findAccessory(standaloneAccessorySelected);if(!s)return;
-  var ch=$('standaloneChannel').value,pat=accessoryShipPattern(s),qty=Number($('standaloneQty').value),unitPrice=Number($('standalonePrice').value);
-  if(!ch||!pat||!patternMethod(pat)){toast('販路と、付属品に登録した送料パターンを確認してください');return;}
-  if(!validWhole(qty,1)||qty>Number(s.qty)||!validWhole(unitPrice,1)){toast('数量・販売単価・在庫を確認してください');return;}
-  var c=calculateStandaloneAccessorySale(s,ch,qty,unitPrice),today=todayStr(),method=patternMethod(pat);
-  var orderId='O'+today.replace(/\//g,'')+'-'+('0000'+(++state.orderSeq)).slice(-4);
-  var line={sku:s.sku,type:s.type,name:s.name,qty:qty,unitPrice:unitPrice,unitCost:Number(s.avgCost)||0,revenue:c.revenue,cost:c.cost,fee:c.fee,profit:c.profit};
-  state.orders.push({id:orderId,kind:'accessory-standalone',date:today,channel:ch,shipPattern:pat,method:method,accessories:[line],totalRevenue:c.revenue,totalCost:c.cost,fee:c.fee,shipping:c.shipping,profit:c.profit,status:'有効'});
-  s.qty-=qty;state.accessoryMovements.push({id:++state.accessoryMoveSeq,at:nowStr(),sku:s.sku,type:'単品販売',qty:-qty,unitCost:line.unitCost,avgCostAfter:s.avgCost,stockAfter:s.qty,orderId:orderId,note:'単品出荷'});
-  logAction('出荷',s.sku,s.name,ch+' 付属品単品 '+qty+'点 / 売上 '+c.revenue+'円 / 利益 '+c.profit+'円 / '+method+'('+pat+')',{orderId:orderId,kind:'accessory-standalone'});save();
-  var msg='【出荷依頼】\n付属品単品販売\n商品ID：'+s.sku+'\n種類：'+s.type+'\n商品名：'+s.name+'\n数量：'+qty+'点\n発送方法：'+method+'\n依頼日：'+today;
-  var out='<div class="msgbox"><b>'+esc(s.sku)+' を '+yen(qty)+'点、在庫から差し引きました。</b><br>売上 '+yen(c.revenue)+'円 ・ 販路手数料 '+yen(c.fee)+'円 ・ 送料 '+yen(c.shipping)+'円 ・ 利益 '+yen(c.profit)+'円<br>誤登録は下の「操作ログ（出荷）」から取り消せます。</div>';
-  if(sendLine===false)out+='<p class="muted">LINEは開いていません。</p>';
-  else if(DEMO_MODE)out+='<p class="muted">デモのためLINEは開きません。実際の出荷依頼文：</p><div class="msgbox">'+esc(msg)+'</div>';
-  else{var openUrl='https://line.me/R/msg/text/?'+encodeURIComponent(msg);try{window.open(openUrl,'_blank');}catch(e){}out+='<p><a class="btn accent" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="'+openUrl+'">📩 LINEを開く</a></p>';}
-  standaloneAccessorySelected='';$('standaloneAccessoryForm').innerHTML='';$('standaloneAccessoryOut').innerHTML=out;
-  renderStandaloneAccessoryList();renderAccessories();renderDash(dashFromStock());refreshOpenLogs();toast('付属品の単品出荷依頼を記録しました');}
-function validWhole(n,min){return Number.isInteger(Number(n))&&Number(n)>=min;}
-function accessoryExpectedMargin(price,cost,shipping){price=Number(price);cost=Number(cost);shipping=Number(shipping)||0;if(!Number.isFinite(price)||price<=0||!Number.isFinite(cost))return null;return Math.round((price-cost-Math.round(price*0.1)-shipping)/price*1000)/10;}
-function accessoryMarginHtml(price,cost,shipping){var margin=accessoryExpectedMargin(price,cost,shipping);return margin==null?'—':'<b class="'+(margin<0?'neg':'')+'">'+margin.toFixed(1)+'%</b>';}
-function previewAccessoryMargin(inp){var row=inp.closest('tr'),s=row&&findAccessory(row.dataset.sku);if(!s)return;var bundle=Number(row.querySelector('.acc-bundle-price').value),standalone=Number(row.querySelector('.acc-standalone-price').value),pat=row.querySelector('.acc-ship-pattern').value;row.querySelector('.acc-bundle-margin').innerHTML=accessoryMarginHtml(bundle,s.avgCost,0);row.querySelector('.acc-standalone-margin').innerHTML=pat&&patternMethod(pat)?accessoryMarginHtml(standalone,s.avgCost,patternFee(pat)):'—';}
-function renderAccessories(){if(!state||!$('accList'))return;
-  var skus=state.accessorySkus||[],units=0,value=0,alerts=0;
-  skus.forEach(function(s){units+=Number(s.qty)||0;value+=Math.round((Number(s.qty)||0)*(Number(s.avgCost)||0));if(Number(s.qty)<=Number(s.reorderPoint||0))alerts++;});
-  $('accSummary').innerHTML='<span class="chip">商品数 <b>'+skus.length+'商品</b></span><span class="chip">在庫 <b>'+units+'点</b></span><span class="chip">在庫原価 <b>'+yen(value)+'円</b></span><span class="chip">発注目安以下 <b>'+alerts+'商品</b></span>';
-  $('accList').innerHTML=skus.length?'<table><tr><th>商品ID・商品名</th><th>種類</th><th>数量</th><th>平均仕入単価</th><th>同梱価格</th><th>同梱の想定利益率<br><small>手数料10％・送料0円</small></th><th>単品価格</th><th>単品時の送料パターン</th><th>単品の想定利益率<br><small>手数料10％・送料込み</small></th><th>発注目安</th><th></th></tr>'+skus.map(function(s){var low=Number(s.qty)<=Number(s.reorderPoint||0),pat=accessoryShipPattern(s),validPat=!!patternMethod(pat);
-    return '<tr data-sku="'+esc(s.sku)+'"><td><b>'+esc(s.sku)+'</b><br>'+esc(s.name)+'</td><td>'+esc(s.type)+'</td><td><b class="'+(low?'neg':'')+'">'+yen(s.qty)+'点</b>'+(low?'<br><span class="muted">要発注</span>':'')+'</td><td>'+yen(s.avgCost)+'円</td><td><input class="acc-bundle-price" type="number" min="0" step="1" value="'+accessoryBundlePrice(s)+'" aria-label="'+esc(s.sku)+' 同梱価格" oninput="previewAccessoryMargin(this)"></td><td class="acc-bundle-margin">'+accessoryMarginHtml(accessoryBundlePrice(s),s.avgCost,0)+'</td><td><input class="acc-standalone-price" type="number" min="0" step="1" value="'+accessoryStandalonePrice(s)+'" aria-label="'+esc(s.sku)+' 単品価格" oninput="previewAccessoryMargin(this)"></td><td><select class="acc-ship-pattern" aria-label="'+esc(s.sku)+' 単品時の送料パターン" onchange="previewAccessoryMargin(this)">'+optPattern(pat)+'</select>'+(pat&&!validPat?'<small class="neg">以前の送料パターンが見つかりません。再設定してください。</small>':'')+'</td><td class="acc-standalone-margin">'+(validPat?accessoryMarginHtml(accessoryStandalonePrice(s),s.avgCost,patternFee(pat)):'—')+'</td><td><input class="acc-reorder" type="number" min="0" step="1" value="'+Number(s.reorderPoint||0)+'" aria-label="'+esc(s.sku)+' 発注目安"></td><td><button class="btn ghost sm" onclick="saveAccessorySku(\''+s.sku+'\')">保存</button></td></tr>';}).join('')+'</table>':'<p class="muted">付属品はまだありません。下のフォームから商品を登録してください。</p>';
-  var typePick=$('accNewType'),currentType=typePick.value;typePick.innerHTML=accessoryTypeNames().map(function(t){return '<option value="'+esc(t)+'">'+esc(t)+'</option>';}).join('');if(accessoryTypeNames().indexOf(currentType)>=0)typePick.value=currentType;
-  var newPat=$('accNewShipPattern'),oldNewPat=newPat.value;newPat.innerHTML=optPattern(oldNewPat);if(oldNewPat&&patternMethod(oldNewPat))newPat.value=oldNewPat;
-  var pick=$('accAdjustSku'),selected=pick.value;pick.innerHTML=skus.map(function(s){return '<option value="'+esc(s.sku)+'">'+esc(s.sku+'｜'+s.name)+'</option>';}).join('');if(findAccessory(selected))pick.value=selected;
-  $('accAdjustCost').value='';
-  renderAccessoryPreview();
-  var moves=(state.accessoryMovements||[]).slice().reverse().slice(0,30);
-  $('accMovements').innerHTML=moves.length?'<table><tr><th>日時</th><th>商品ID</th><th>操作</th><th>増減</th><th>今回の仕入単価</th><th>内容</th></tr>'+moves.map(function(m){var buy=m.type==='初回仕入れ'||m.type==='追加仕入れ';return '<tr><td>'+esc(m.at)+'</td><td>'+esc(m.sku)+'</td><td>'+esc(m.type)+'</td><td>'+((m.qty>0)?'+':'')+yen(m.qty)+'</td><td>'+(buy?yen(m.unitCost)+'円':'—')+'</td><td>'+esc(m.orderId||m.note||'')+'</td></tr>';}).join('')+'</table>':'<p class="muted">入出庫はまだありません。</p>';
-}
-function saveAccessorySku(sku){var s=findAccessory(sku),row=Array.from($('accList').querySelectorAll('tr')).filter(function(r){return r.dataset.sku===sku;})[0];if(!s||!row)return;
-  var bundleRaw=row.querySelector('.acc-bundle-price').value,soloRaw=row.querySelector('.acc-standalone-price').value,bundle=Number(bundleRaw),solo=Number(soloRaw),pat=row.querySelector('.acc-ship-pattern').value,reorder=Number(row.querySelector('.acc-reorder').value);
-  if(bundleRaw===''||soloRaw===''||!validWhole(bundle,0)||!validWhole(solo,0)||!validWhole(reorder,0)){toast('同梱価格・単品価格・発注目安は0以上の整数で入力してください');return;}
-  if(pat&&!patternMethod(pat)){toast('設定にある送料パターンを選んでください');return;}
-  s.bundlePrice=bundle;s.standalonePrice=solo;s.standaloneShipPattern=pat;s.price=bundle;s.reorderPoint=reorder;save();renderAccessories();renderStandaloneAccessoryList();toast('付属品の設定を保存しました');}
-function createAccessorySku(){var sku=$('accNewSku').value.trim().toUpperCase(),type=$('accNewType').value,name=$('accNewName').value.trim(),qty=Number($('accNewQty').value),cost=Number($('accNewCost').value),bundleRaw=$('accNewBundlePrice').value,soloRaw=$('accNewStandalonePrice').value,bundle=Number(bundleRaw),solo=Number(soloRaw),pat=$('accNewShipPattern').value,reorder=Number($('accNewReorder').value);
-  if(!/^[A-Z0-9_-]{2,24}$/.test(sku)){toast('商品IDは英数字・ハイフン・下線で2〜24文字にしてください');return;}
-  if(findAccessory(sku)){toast('同じ商品IDが既にあります。追加仕入れを使ってください');return;}
-  if(accessoryTypeNames().indexOf(type)<0){toast('設定で登録した付属品の種類を選んでください');return;}
-  if(!name||bundleRaw===''||soloRaw===''||!validWhole(qty,1)||!validWhole(cost,0)||!validWhole(bundle,0)||!validWhole(solo,0)||!validWhole(reorder,0)){toast('商品名と、正しい数量・金額を入力してください');return;}
-  if(pat&&!patternMethod(pat)){toast('設定にある送料パターンを選んでください');return;}
-  state.accessorySkus.push({sku:sku,type:type,name:name,qty:qty,avgCost:cost,price:bundle,bundlePrice:bundle,standalonePrice:solo,standaloneShipPattern:pat,reorderPoint:reorder});
-  state.accessoryMovements.push({id:++state.accessoryMoveSeq,at:nowStr(),sku:sku,type:'初回仕入れ',qty:qty,unitCost:cost,avgCostAfter:cost,stockAfter:qty,note:'新規登録'});
-  save();['accNewSku','accNewName'].forEach(function(id){$(id).value='';});$('accNewQty').value=1;renderAccessories();toast('付属品を登録しました');}
-function accessoryAdjustSkuChange(){$('accAdjustCost').value='';renderAccessoryPreview();}
-function renderAccessoryPurchaseHistory(s){var el=$('accPurchaseHistory');if(!el)return;if(!s){el.innerHTML='<p class="muted">商品を選択してください。</p>';return;}
-  var buys=(state.accessoryMovements||[]).filter(function(m){return m.sku===s.sku&&(m.type==='初回仕入れ'||m.type==='追加仕入れ');}).slice().reverse();
-  el.innerHTML=buys.length?'<table><tr><th>仕入日時</th><th>数量</th><th>今回の仕入単価</th><th>仕入総額</th><th>反映後の平均仕入単価</th></tr>'+buys.map(function(m){return '<tr><td>'+esc(m.at)+'</td><td>'+yen(m.qty)+'点</td><td>'+yen(m.unitCost)+'円</td><td>'+yen(m.qty*m.unitCost)+'円</td><td>'+(m.avgCostAfter==null?'—':yen(m.avgCostAfter)+'円')+'</td></tr>';}).join('')+'</table>':'<p class="muted">仕入れ履歴はありません。</p>';}
-function renderAccessoryPreview(){var s=findAccessory($('accAdjustSku').value),type=$('accAdjustType').value,qty=Number($('accAdjustQty').value),rawCost=$('accAdjustCost').value,cost=Number(rawCost);
-  $('accAdjustQtyLabel').textContent=type==='receive'?'仕入数量':'修正後の在庫数';$('accAdjustCostWrap').style.display=type==='receive'?'block':'none';
-  if(!s){$('accAdjustPreview').textContent='付属品を登録すると操作できます。';renderAccessoryPurchaseHistory(null);return;}
-  renderAccessoryPurchaseHistory(s);
-  if(type==='receive'&&validWhole(qty,1)&&rawCost!==''&&validWhole(cost,0)){$('accAdjustPreview').textContent='現在 '+s.qty+'点・平均 '+yen(s.avgCost)+'円 ＋ 今回 '+qty+'点・単価 '+yen(cost)+'円 → '+(s.qty+qty)+'点・新平均 '+yen(Math.round((s.qty*s.avgCost+qty*cost)/(s.qty+qty)*100)/100)+'円';}
-  else if(type==='receive'&&rawCost===''){$('accAdjustPreview').textContent='現在 '+s.qty+'点・平均 '+yen(s.avgCost)+'円。今回の仕入単価を入力してください。';}
-  else if(type==='adjust'&&validWhole(qty,0)){$('accAdjustPreview').textContent='現在 '+s.qty+'点 → '+qty+'点（差 '+(qty-s.qty)+'点）';}
-  else $('accAdjustPreview').textContent='数量・単価を確認してください。';}
-function applyAccessoryMovement(){var s=findAccessory($('accAdjustSku').value),type=$('accAdjustType').value,qty=Number($('accAdjustQty').value),rawCost=$('accAdjustCost').value,cost=Number(rawCost),note=$('accAdjustNote').value.trim();if(!s){toast('商品を選択してください');return;}
-  var diff;if(type==='receive'){if(!validWhole(qty,1)||rawCost===''||!validWhole(cost,0)){toast('仕入数量と今回の仕入単価を入力してください');return;}s.avgCost=Math.round((s.qty*s.avgCost+qty*cost)/(s.qty+qty)*100)/100;diff=qty;s.qty+=qty;}
-  else{if(!validWhole(qty,0)||!note){toast('修正後の在庫数と調整理由を入力してください');return;}diff=qty-s.qty;if(!diff){toast('在庫数は変わっていません');return;}s.qty=qty;}
-  state.accessoryMovements.push({id:++state.accessoryMoveSeq,at:nowStr(),sku:s.sku,type:type==='receive'?'追加仕入れ':'在庫調整',qty:diff,unitCost:type==='receive'?cost:s.avgCost,avgCostAfter:s.avgCost,stockAfter:s.qty,note:note});
-  save();$('accAdjustNote').value='';renderAccessories();toast('在庫を更新しました');}
-function addShipAccessoryRow(){if(!SEL.ship||$('shipAccessoryBox').style.display==='none')return;var skus=state.accessorySkus.filter(function(s){return Number(s.qty)>0;});if(!skus.length){toast('同梱できる付属品の在庫がありません');return;}
-  var s=skus[0],row=document.createElement('div');row.className='acc-line';row.innerHTML='<div><label>付属品</label><select class="ship-acc-sku" onchange="shipAccessorySkuChange(this)">'+skus.map(function(a){return '<option value="'+esc(a.sku)+'">'+esc(a.type+'｜'+a.name+'（在庫'+a.qty+'点）')+'</option>';}).join('')+'</select></div><div><label>数量</label><input class="ship-acc-qty" type="number" min="1" step="1" value="1" oninput="calcShip()"></div><div><label>同梱の販売単価</label><input class="ship-acc-price" type="number" min="0" step="1" value="'+accessoryBundlePrice(s)+'" oninput="calcShip()"></div><div><button class="btn ghost sm" onclick="this.closest(\'.acc-line\').remove();calcShip()">削除</button><div class="acc-stock">在庫 '+s.qty+'点</div></div>';
-  $('shipAccessoryRows').appendChild(row);calcShip();}
-function shipAccessorySkuChange(sel){var s=findAccessory(sel.value),row=sel.closest('.acc-line');if(s){row.querySelector('.ship-acc-price').value=accessoryBundlePrice(s);row.querySelector('.acc-stock').textContent='在庫 '+s.qty+'点';}calcShip();}
-function calculateOrder(main,ch,pat,price,strict){var lines=[],used={},error='',rate=feeOf(ch),shipping=patternFee(pat),accRevenue=0,accCost=0;
-  if(main.category==='ギター'||main.category==='ベース')Array.from($('shipAccessoryRows').querySelectorAll('.acc-line')).forEach(function(row){if(error)return;var sku=row.querySelector('.ship-acc-sku').value,s=findAccessory(sku),qty=Number(row.querySelector('.ship-acc-qty').value),unitPrice=Number(row.querySelector('.ship-acc-price').value);
-    if(!s||!validWhole(qty,1)||!validWhole(unitPrice,0)){error='付属品の数量と販売単価を確認してください';return;}
-    used[sku]=(used[sku]||0)+qty;if(used[sku]>s.qty){error=s.name+' の在庫が不足しています（残り '+s.qty+'点）';return;}
-    var revenue=qty*unitPrice,cost=Math.round(qty*Number(s.avgCost||0)),lineFee=Math.round(revenue*rate/100);
-    lines.push({sku:sku,type:s.type,name:s.name,qty:qty,unitPrice:unitPrice,unitCost:Number(s.avgCost)||0,revenue:revenue,cost:cost,fee:lineFee,profit:revenue-cost-lineFee});accRevenue+=revenue;accCost+=cost;});
-  if(strict&&(!ch||!pat||!Number.isFinite(price)||price<=0))error='販路・送料パターン・本体価格を確認してください';
-  var totalRevenue=price+accRevenue,fee=Math.round(totalRevenue*rate/100),accFee=lines.reduce(function(n,a){return n+a.fee;},0),mainFee=fee-accFee,mainProfit=price-itemTotalCost(main)-mainFee-shipping,accProfit=lines.reduce(function(n,a){return n+a.profit;},0);
-  return {lines:lines,error:error,accessoryRevenue:accRevenue,accessoryProfit:accProfit,totalRevenue:totalRevenue,totalCost:itemTotalCost(main)+accCost,fee:fee,mainFee:mainFee,shipping:shipping,mainProfit:mainProfit,profit:mainProfit+accProfit};}
 function orderForMain(id){return (state.orders||[]).filter(function(o){return o.mainItemId===id&&o.status!=='取消済';}).slice(-1)[0]||null;}
-function standaloneAccessorySales(){return (state.orders||[]).filter(function(o){return o.kind==='accessory-standalone'&&o.status!=='取消済'&&(o.accessories||[]).length;}).map(function(o){var a=o.accessories[0];
-  return {isStandaloneAccessorySale:true,id:o.id,category:'付属品',subCategory:a.type||'',name:(a.sku||'')+'｜'+(a.name||'')+' ×'+(Number(a.qty)||0),staff:'',channel:o.channel||'',cost:Number(o.totalCost)||0,salePrice:Number(o.totalRevenue)||0,profit:Number(o.profit)||0,saleDate:o.date||'',listDate:'',status:'売却済み',qty:Number(a.qty)||0,fee:Number(o.fee)||0,shipping:Number(o.shipping)||0,sku:a.sku||''};});}
-function salesOfMain(x){if(x.isStandaloneAccessorySale)return {revenue:Number(x.salePrice)||0,cost:Number(x.cost)||0,profit:Number(x.profit)||0};
-  var o=orderForMain(x.id),extra=o?(o.accessories||[]):[];return {revenue:(Number(x.salePrice)||0)+extra.reduce(function(n,a){return n+Number(a.revenue||0);},0),cost:itemTotalCost(x)+extra.reduce(function(n,a){return n+Number(a.cost||0);},0),profit:(Number(x.profit)||0)+extra.reduce(function(n,a){return n+Number(a.profit||0);},0)};}
-function renderAccessoryAnalysis(items){var mains=items.filter(function(x){return x.category==='ギター'||x.category==='ベース';}),orders=mains.map(function(x){return orderForMain(x.id);}).filter(Boolean),attached=orders.filter(function(o){return (o.accessories||[]).length>0;}),lines=[];
-  orders.forEach(function(o){(o.accessories||[]).forEach(function(a){lines.push(a);});});
-  var revenue=lines.reduce(function(n,a){return n+Number(a.revenue||0);},0),profit=lines.reduce(function(n,a){return n+Number(a.profit||0);},0),units=lines.reduce(function(n,a){return n+Number(a.qty||0);},0),groups={};
-  lines.forEach(function(a){var g=groups[a.sku]||(groups[a.sku]={sku:a.sku,name:a.name,qty:0,revenue:0,fee:0,profit:0});g.qty+=a.qty;g.revenue+=a.revenue;g.fee+=Number(a.fee||0);g.profit+=a.profit;});
-  $('accessoryAnalysis').innerHTML='<div class="card"><h2>🪛 付属品アップセル</h2><p class="muted">上の期間・絞り込みに一致するギター・ベースの注文を集計。付属品利益には販売時に選んだ販路の手数料を反映し、送料は引きません。売上・利益は上の総額にも含まれ、カテゴリ別集計は本体のカテゴリに含めます。平均販売日数は本体だけで計算します。</p><div class="kpis small"><div class="kpi sm"><div class="n">'+yen(units)+'点</div><div class="l">付属品販売数</div></div><div class="kpi sm blue"><div class="n">'+yen(revenue)+'円</div><div class="l">付属品売上</div></div><div class="kpi sm green"><div class="n">'+yen(profit)+'円</div><div class="l">付属品利益</div></div><div class="kpi sm orange"><div class="n">'+(mains.length?Math.round(attached.length/mains.length*1000)/10:0)+'%</div><div class="l">同梱率（'+attached.length+'/'+mains.length+'注文）</div></div></div><div class="acc-table-wrap" style="margin-top:12px"><table><tr><th>商品ID・商品名</th><th>販売数</th><th>売上</th><th>販路手数料</th><th>利益</th><th>送料</th></tr>'+Object.keys(groups).map(function(k){var g=groups[k];return '<tr><td>'+esc(g.sku+'｜'+g.name)+'</td><td>'+g.qty+'点</td><td>'+yen(g.revenue)+'円</td><td>'+yen(g.fee)+'円</td><td>'+profitHtml(g.profit)+'</td><td>0円</td></tr>';}).join('')+(lines.length?'':'<tr><td colspan="6" class="muted">この条件での付属品販売はありません。</td></tr>')+'</table></div></div>';
-  var solo=items.filter(function(x){return x.isStandaloneAccessorySale;}),soloTotal=solo.reduce(function(n,x){n.qty+=x.qty;n.revenue+=Number(x.salePrice)||0;n.cost+=Number(x.cost)||0;n.fee+=x.fee;n.shipping+=x.shipping;n.profit+=Number(x.profit)||0;return n;},{qty:0,revenue:0,cost:0,fee:0,shipping:0,profit:0});
-  $('accessoryAnalysis').innerHTML+='<div class="card"><h2>🪛 付属品の単品販売</h2><p class="muted">上の期間・絞り込みに一致する単品注文を集計。販路手数料と送料を付属品の利益から引き、販売時の金額で確定します。売上・利益は上の総額にも含まれます。</p><div class="kpis small"><div class="kpi sm"><div class="n">'+solo.length+'件 / '+yen(soloTotal.qty)+'点</div><div class="l">単品注文</div></div><div class="kpi sm blue"><div class="n">'+yen(soloTotal.revenue)+'円</div><div class="l">売上</div></div><div class="kpi sm green"><div class="n">'+yen(soloTotal.profit)+'円</div><div class="l">利益</div></div></div><div class="acc-table-wrap" style="margin-top:12px"><table><tr><th>注文ID・商品</th><th>数量</th><th>売上</th><th>原価</th><th>販路手数料</th><th>送料</th><th>利益</th></tr>'+solo.map(function(x){return '<tr><td>'+esc(x.id+'｜'+x.name)+'</td><td>'+yen(x.qty)+'点</td><td>'+yen(x.salePrice)+'円</td><td>'+yen(x.cost)+'円</td><td>'+yen(x.fee)+'円</td><td>'+yen(x.shipping)+'円</td><td>'+profitHtml(x.profit)+'</td></tr>';}).join('')+(solo.length?'':'<tr><td colspan="7" class="muted">この条件での単品販売はありません。</td></tr>')+'</table></div></div>';}
 function demoItem(id,category,maker,name,cost,price,status,listDate,saleDate,channel,profit,shipPattern){return {id:id,category:category,subCategory:category==='ベース'?'エレキベース':(category==='ギター'?'エレキギター':'歪み系'),maker:maker,name:name,condition:'目立った傷や汚れなし',opCondition:'完動品',accessory:'',staff:'担当A',cost:cost,buyDate:'2026/08/10',photo:'',status:status,listDate:listDate,shipPattern:shipPattern||'',prices:{'メルカリ':price},home:false,shipCheck:false,channel:channel||'',salePrice:status==='売却済み'?price:'',profit:status==='売却済み'?profit:'',shipDate:saleDate||'',saleDate:saleDate||'',note:'',listings:{}};}
+function salesOfMain(x){
+  return {revenue:Number(x.salePrice)||0,cost:itemTotalCost(x),profit:Number(x.profit)||0};
+}
+function calculateMainShipment(item,channel,pattern,price){
+  var fee=Math.round(price*feeOf(channel)/100);
+  var shipping=patternFee(pattern);
+  return {fee:fee,shipping:shipping,profit:price-itemTotalCost(item)-fee-shipping};
+}
 function demoState(){var d=defaultState();d.settings.shipPatterns.push({name:'大型宅急便',amount:1700,method:'宅急便'});d.settings.channelShipDefault=[{channel:'メルカリ',shipPattern:'大型宅急便'},{channel:'ヤフフリマ',shipPattern:'大型宅急便'}];
   d.items=[demoItem('G0001','ギター','Fender','Player Stratocaster',52000,79800,'売却済み','2026/08/15','2026/09/29','メルカリ',18120,'大型宅急便'),demoItem('B0001','ベース','Ibanez','SR500E',46000,69800,'売却済み','2026/08/20','2026/09/28','ヤフフリマ',19210,'大型宅急便'),demoItem('G0002','ギター','YAMAHA','REVSTAR RSE20',38000,59800,'販売中','2026/09/05','','','', '大型宅急便'),demoItem('B0002','ベース','Fender','Player Precision Bass',49500,73900,'販売中','2026/09/12','','','', '大型宅急便'),demoItem('E0001','エフェクター','BOSS','DS-1 Distortion',4000,8980,'販売中','2026/09/15','','','', '宅急便60'),demoItem('G0003','ギター','Fender','Player Stratocaster',54000,82800,'販売中','2026/10/01','','','', '大型宅急便'),demoItem('G0004','ギター','ｆｅｎｄｅｒ','ＰＬＡＹＥＲ　ＳＴＲＡＴＯＣＡＳＴＥＲ',55000,83800,'未販売','','','','', '大型宅急便'),demoItem('G0005','ギター','Fender','Player Stratocaster 2024',56000,84800,'販売中','2026/10/04','','','', '大型宅急便')];
   d.items[7].collectShipping=1500;d.items[7].repairPartsCost=2500;d.items[7].registeredDate='2026/10/28';d.items[7].listings={'メルカリ':'https://example.com/demo/G0005'};
