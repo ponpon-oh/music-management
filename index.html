@@ -154,7 +154,10 @@
       </div>
       <div class="catbtns" id="statusBtns"></div>
       <div class="catbtns"><button id="fbHome" onclick="toggleFlag('home',this)">🏠 自宅保管のみ</button><button id="fbChk" onclick="toggleFlag('chk',this)">📮 送料確認のみ</button><button id="duplicateOnlyBtn" onclick="toggleDuplicateOnly(this)" aria-pressed="false">⚠ 重複ありのみ</button></div>
-      <label class="switch" style="margin-top:10px"><input type="checkbox" id="showImg" onchange="renderManage()"> 🖼 画像を表示する</label>
+      <div style="display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;margin-top:10px">
+        <label class="switch" style="margin:0"><input type="checkbox" id="showImg" onchange="renderManage()"> 🖼 画像を表示する</label>
+        <label class="switch" style="margin:0"><input type="checkbox" id="showSoldArchive" onchange="manageArchivePage=0;renderManage()"> 過去の売却済みを表示</label>
+      </div>
       <div class="hr"></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <button id="unlistedBadge" class="pill" type="button" onclick="toggleListingAudit()" aria-expanded="false"></button>
@@ -186,6 +189,7 @@
       <div id="shipOut"></div>
     </div>
     <div id="manageList"><div class="loading">読み込み中…</div></div>
+    <div id="manageArchivePages" style="margin:8px 0" hidden></div>
     <input type="file" id="photoPicker" accept="image/*" style="display:none">
     <div id="dataLists" style="display:none"></div>
     <div class="card"><div style="cursor:pointer" onclick="toggleLog('manage')"><b>📝 操作ログ（在庫の変更）</b> <span id="logcaret-manage">▼</span></div><div id="logbox-manage" style="display:none;margin-top:8px"></div></div>
@@ -220,7 +224,7 @@
   </section>
 
   <section id="v-settings" class="view">
-    <div class="card"><p class="muted" style="margin:0">アプリ版数：<b id="appVer">2026-11-29a</b></p></div>
+    <div class="card"><p class="muted" style="margin:0">アプリ版数：<b id="appVer">2026-12-16a</b></p></div>
     <div class="card"><h2>☁ クラウド同期（複数端末で共有）</h2>
       <p class="muted">Apps ScriptのウェブアプリURLと合言葉を入れ「接続」。空なら端末内のみ保存。</p>
       <label>ウェブアプリURL（/exec）</label><input id="cloudUrlInput" placeholder="https://script.google.com/macros/s/xxxx/exec">
@@ -640,13 +644,26 @@ function showDuplicateItem(id){var target=STOCK.filter(function(x){return x.id==
   $('mSearch').value='';$('pMin').value='';$('pMax').value='';document.querySelectorAll('#catBtns button').forEach(function(b){b.classList.toggle('active',b.textContent==='すべて');});buildStatusBtns();$('fbHome').classList.remove('active');$('fbChk').classList.remove('active');$('duplicateOnlyBtn').classList.remove('active');$('duplicateOnlyBtn').setAttribute('aria-pressed','false');renderManage();var row=$('it-'+id);if(row)row.scrollIntoView({behavior:'smooth',block:'center'});}
 function renderSummary(){var sc={},cc={};STOCK.forEach(function(x){sc[x.status]=(sc[x.status]||0)+1;if(x.status!=='売却済み')cc[x.category]=(cc[x.category]||0)+1;});
   $('stockSummary').innerHTML='<div><div class="muted">ステータス別</div>'+CFG.statuses.map(function(s){return '<span class="chip">'+esc(s)+' <b>'+(sc[s]||0)+'</b></span>';}).join('')+'</div><div><div class="muted">カテゴリ別在庫</div>'+catNames().map(function(c){return '<span class="chip">'+esc(c)+' <b>'+(cc[c]||0)+'</b></span>';}).join('')+'</div>';}
+var manageArchivePage=0,manageArchiveQuery='';
+function manageArchiveCutoff(){
+  var today=saleRateDate(todayStr());
+  var cutoff=new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth()-6,1));
+  var lastDay=new Date(Date.UTC(cutoff.getUTCFullYear(),cutoff.getUTCMonth()+1,0)).getUTCDate();
+  cutoff.setUTCDate(Math.min(today.getUTCDate(),lastDay));
+  return cutoff;
+}
 function renderManage(){
   $('mSearchClear').hidden=!$('mSearch').value;
   var el=$('manageList');if(!CFG||!el)return;renderSummary();updateUnlistedBadge();buildDataLists();
   var duplicates=buildDuplicateIndex(STOCK,state.duplicateLinks,state.duplicateAutoExclusions,state.duplicateDismissals),duplicateBtn=$('duplicateOnlyBtn');
   duplicateBtn.textContent='⚠ 重複ありのみ（'+duplicates.byId.size+'点）';
   var q=$('mSearch').value.trim(),showImg=$('showImg').checked,pMin=$('pMin').value,pMax=$('pMax').value,hasR=(pMin!==''||pMax!=='');
+  var archiveMode=!!($('showSoldArchive')&&$('showSoldArchive').checked);
+  var cutoff=manageArchiveCutoff(),pages=$('manageArchivePages');
+  if(q!==manageArchiveQuery){manageArchiveQuery=q;manageArchivePage=0;}
   var list=STOCK.filter(function(x){
+    var soldOn=x.status==='売却済み'?saleRateDate(x.saleDate):null;
+    if(!!(soldOn&&soldOn<=cutoff)!==archiveMode)return false;
     if(duplicateOnly&&!duplicates.byId.has(String(x.id)))return false;
     if(!(manageCat==='すべて'||x.category===manageCat))return false;
     if(statusFilter.length&&statusFilter.indexOf(x.status)<0)return false;
@@ -654,7 +671,16 @@ function renderManage(){
     if(q&&!match(x,q))return false;
     if(hasR){var per=salePeriod(x);if(per==null)return false;if(pMin!==''&&per<Number(pMin))return false;if(pMax!==''&&per>Number(pMax))return false;}
     return true;});
-  list=sortList(list);
+  pages.hidden=!archiveMode||!list.length;
+  if(archiveMode){
+    list.sort(function(a,b){return saleRateDate(b.saleDate)-saleRateDate(a.saleDate);});
+    manageArchivePage=Math.min(manageArchivePage,Math.max(0,Math.ceil(list.length/50)-1));
+    var start=manageArchivePage*50,end=Math.min(start+50,list.length);
+    pages.innerHTML='<button type="button" class="btn ghost sm" onclick="manageArchivePage--;renderManage()"'+(start?'':' disabled')+'>← 前の50件</button> '
+      +(list.length?start+1+'〜'+end+'件 / '+list.length+'件':'0件')
+      +' <button type="button" class="btn ghost sm" onclick="manageArchivePage++;renderManage()"'+(end<list.length?'':' disabled')+'>次の50件 →</button>';
+    list=list.slice(start,end);
+  }else list=sortList(list);
   if(!list.length){el.innerHTML='<div class="loading">'+(duplicateOnly?'この条件に該当する重複はありません。':'該当なし')+'</div>';return;}
   el.innerHTML=list.map(function(x){
     var id=esc(x.id),dup=duplicates.byId.get(String(x.id)),key=duplicateKey(x),autoExcluded=!!key&&duplicates.excluded.has(duplicateAutoExclusionKey(x.id,key)),dismissed=duplicates.dismissed.has(duplicateAutoExclusionKey(x.id,key));
