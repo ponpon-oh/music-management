@@ -224,7 +224,7 @@
   </section>
 
   <section id="v-settings" class="view">
-    <div class="card"><p class="muted" style="margin:0">アプリ版数：<b id="appVer">2026-12-16a</b></p></div>
+    <div class="card"><p class="muted" style="margin:0">アプリ版数：<b id="appVer">2026-12-16b</b></p></div>
     <div class="card"><h2>☁ クラウド同期（複数端末で共有）</h2>
       <p class="muted">Apps ScriptのウェブアプリURLと合言葉を入れ「接続」。空なら端末内のみ保存。</p>
       <label>ウェブアプリURL（/exec）</label><input id="cloudUrlInput" placeholder="https://script.google.com/macros/s/xxxx/exec">
@@ -663,7 +663,8 @@ function renderManage(){
   if(q!==manageArchiveQuery){manageArchiveQuery=q;manageArchivePage=0;}
   var list=STOCK.filter(function(x){
     var soldOn=x.status==='売却済み'?saleRateDate(x.saleDate):null;
-    if(!!(soldOn&&soldOn<=cutoff)!==archiveMode)return false;
+    var archived=x.status==='売却済み'&&(!soldOn||soldOn<=cutoff);
+    if(archived!==archiveMode)return false;
     if(duplicateOnly&&!duplicates.byId.has(String(x.id)))return false;
     if(!(manageCat==='すべて'||x.category===manageCat))return false;
     if(statusFilter.length&&statusFilter.indexOf(x.status)<0)return false;
@@ -673,7 +674,11 @@ function renderManage(){
     return true;});
   pages.hidden=!archiveMode||!list.length;
   if(archiveMode){
-    list.sort(function(a,b){return saleRateDate(b.saleDate)-saleRateDate(a.saleDate);});
+    list.sort(function(a,b){
+      var aDate=saleRateDate(a.saleDate),bDate=saleRateDate(b.saleDate);
+      if(!aDate||!bDate)return Number(!!bDate)-Number(!!aDate);
+      return bDate-aDate;
+    });
     manageArchivePage=Math.min(manageArchivePage,Math.max(0,Math.ceil(list.length/50)-1));
     var start=manageArchivePage*50,end=Math.min(start+50,list.length);
     pages.innerHTML='<button type="button" class="btn ghost sm" onclick="manageArchivePage--;renderManage()"'+(start?'':' disabled')+'>← 前の50件</button> '
