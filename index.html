@@ -186,6 +186,7 @@
       <div id="shipCalc" style="margin-top:8px"></div><div class="hr"></div>
       <button class="btn accent" id="shipGo" onclick="doShip(true)">✅ 在庫から差引 ＆ LINEを開く</button>
       <button class="btn ghost" id="shipOnlyGo" onclick="doShip(false)">在庫差引のみ</button>
+      <button class="btn accent" id="shipManageGo" onclick="doShip('shipping')">在庫差引 ＆ 発送管理を開く</button>
       <div id="shipOut"></div>
     </div>
     <div id="manageList"><div class="loading">読み込み中…</div></div>
@@ -783,7 +784,7 @@ function renderShipList(){var el=$('shipList');if(!el)return;var q=$('shipSearch
   el.innerHTML=list.length?list.map(function(x){var ph=x.photo?'style="background-image:url('+esc(x.photo)+')"':'';
     return '<div class="shiprow" onclick="selShip(\''+esc(x.id)+'\')"><div class="ph" '+ph+'>'+(x.photo?'':'No Img')+'</div><div class="m"><div class="id">'+esc(x.id)+' '+pill(x.status)+'</div><div class="nm">'+esc(x.name)+'</div><div class="sub">'+esc(x.category)+' / '+esc(x.maker)+' ・ 仕入れ総額 '+yen(itemTotalCost(x))+'円</div></div></div>';}).join(''):'<div class="loading">対象商品なし</div>';}
 function selShip(id){SEL.ship=STOCK.filter(function(x){return x.id===id;})[0];var x=SEL.ship;
-  $('shipPanel').style.display='block';$('shipOut').innerHTML='';$('shipGo').disabled=false;$('shipGo').textContent=DEMO_MODE?'✅ デモで在庫から差引':'✅ 在庫から差引 ＆ LINEを開く';$('shipOnlyGo').disabled=false;
+  $('shipPanel').style.display='block';$('shipOut').innerHTML='';$('shipGo').disabled=false;$('shipGo').textContent=DEMO_MODE?'✅ デモで在庫から差引':'✅ 在庫から差引 ＆ LINEを開く';$('shipOnlyGo').disabled=false;$('shipManageGo').disabled=DEMO_MODE;
   var homeAlert=x.home?'<div class="msgbox" style="background:#ffebee;border:2px solid #e53935;color:#c62828;font-weight:800;font-size:17px;text-align:center;padding:14px;margin-bottom:10px">🏠 自宅保管中の商品です！発送前に必ずご確認ください</div>':'';
   $('shipSel').innerHTML=homeAlert+'<div class="row" style="align-items:center"><div style="flex:0">'+(x.photo?'<img class="thumb" src="'+esc(x.photo)+'">':'')+'</div><div><b>'+esc(x.id)+'</b> '+esc(x.maker)+' '+esc(x.name)+'<br><span class="muted">仕入れ総額 '+yen(itemTotalCost(x))+'円'+(x.listDate?' ・ 販売日 '+esc(x.listDate):'')+'</span></div></div>';
   $('shipPattern').value=x.shipPattern||'';
@@ -814,7 +815,7 @@ async function doShip(){var x=SEL.ship;if(!x)return;var ch=$('shipChannel').valu
 function fmtDateTime(s){if(!s)return '';var d=new Date(s);if(isNaN(d))return s;var p=function(n){return ('0'+n).slice(-2);};return p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());}
 function mapLog(g){return {logId:g.id,date:fmtDateTime(g.at),type:g.type,id:g.item_id,name:g.name,detail:g.detail,state:g.state};}
 function pill2(t){var c=(t==='仕入れ')?'未販売':(t==='出荷')?'販売中':'ステイ';return '<span class="pill '+c+'">'+esc(t)+'</span>';}
-function logsTable(logs){if(!logs.length)return '<div class="loading">ログはありません</div>';var rows=logs.map(function(g){var act=(g.state==='取消済')?'<span class="muted">取消済</span>':'<button class="btn danger sm" onclick="undo('+g.logId+')">削除</button>';return '<tr><td>'+esc(g.date)+'</td><td>'+pill2(g.type)+'</td><td style="font-family:monospace">'+esc(g.id)+'</td><td>'+esc(g.name)+'</td><td>'+esc(g.detail)+'</td><td>'+act+'</td></tr>';}).join('');return '<table><tr><th>日時</th><th>種別</th><th>ID</th><th>商品名</th><th>内容</th><th></th></tr>'+rows+'</table>';}
+function logsTable(logs){if(!logs.length)return '<div class="loading">ログはありません</div>';var rows=logs.map(function(g){var act=(g.state==='取消済')?'<span class="muted">取消済</span>':'<button class="btn danger sm" onclick="undo('+g.logId+')">削除</button>';if(!DEMO_MODE&&g.type==='出荷'&&g.state!=='取消済'&&typeof g.shippingUrl==='string'&&g.shippingUrl.indexOf('https://script.google.com/macros/s/AKfycbzT3QXonaeT6gRjxGaUnmaOCKIOd6rMfHv1ZarWPR-eYXD9VFbs9-pkejyPoP86VbBcrQ/exec#instrument=')===0)act+=' '+shipmentManagerLink(g.shippingUrl,'発送管理へ');return '<tr><td>'+esc(g.date)+'</td><td>'+pill2(g.type)+'</td><td style="font-family:monospace">'+esc(g.id)+'</td><td>'+esc(g.name)+'</td><td>'+esc(g.detail)+'</td><td>'+act+'</td></tr>';}).join('');return '<table><tr><th>日時</th><th>種別</th><th>ID</th><th>商品名</th><th>内容</th><th></th></tr>'+rows+'</table>';}
 function loadLogs(){$('logBody').innerHTML='<div class="loading">読み込み中…</div>';sb.from('logs').select('*').order('id',{ascending:false}).limit(50).then(function(r){$('logBody').innerHTML=logsTable((r.data||[]).map(mapLog));});}
 function toggleLog(kind){var box=$('logbox-'+kind),car=$('logcaret-'+kind);if(box.style.display==='none'){box.style.display='block';car.textContent='▲';loadLogInto(kind);}else{box.style.display='none';car.textContent='▼';}}
 function loadLogInto(kind){var box=$('logbox-'+kind),type={buy:'仕入れ',manage:'編集',ship:'出荷'}[kind];box.innerHTML='<div class="loading">読み込み中…</div>';sb.from('logs').select('*').eq('type',type).order('id',{ascending:false}).limit(50).then(function(r){box.innerHTML=logsTable((r.data||[]).map(mapLog));});}
@@ -1231,6 +1232,12 @@ async function doPhotoUpload(id,file){toast('写真を処理中…');var dataUrl
   if(CU()){try{var res=await fetch(CU(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'photo',secret:CS(),name:id,data:dataUrl})});var j=await res.json();it.photo=(j&&j.url)?j.url:dataUrl;}catch(e){it.photo=dataUrl;}}else{it.photo=dataUrl;}
   save();var ph=document.querySelector('#it-'+id+' .ph');if(ph){if(document.getElementById('showImg').checked){ph.style.backgroundImage='url('+it.photo+')';ph.innerHTML='';}else ph.innerHTML='写真あり<span>📷変更</span>';}toast('写真を登録しました');}
 
+function shipmentManagerLink(url,label){return '<a class="btn accent sm" target="_blank" rel="noopener" href="'+esc(url)+'">'+label+'</a>';}
+function shipmentManagerUrl(item,orderId,channel,method){
+  var base='https://script.google.com/macros/s/AKfycbzT3QXonaeT6gRjxGaUnmaOCKIOd6rMfHv1ZarWPR-eYXD9VFbs9-pkejyPoP86VbBcrQ/exec';
+  var photo=/^https?:\/\//i.test(item.photo||'')?String(item.photo).slice(0,2048):'';
+  return base+'#instrument='+encodeURIComponent(JSON.stringify({sourceOrderId:orderId,code:String(item.id),name:[item.maker,item.name].filter(Boolean).join(' ').slice(0,100),platform:String(channel).slice(0,100),method:String(method||'').slice(0,100),photoUrl:photo}));
+}
 function doShip(sendLine){var x=SEL.ship;if(!x)return;
   if(x.status==='売却済み'){toast('この本体は出荷済みです');return;}
   var ch=$('shipChannel').value,pat=$('shipPattern').value,price=Number($('shipPrice').value);
@@ -1244,7 +1251,8 @@ function doShip(sendLine){var x=SEL.ship;if(!x)return;
   var before={status:x.status,shipPattern:x.shipPattern,channel:x.channel,salePrice:x.salePrice,profit:x.profit,shipDate:x.shipDate,saleDate:x.saleDate,home:x.home};
   x.status='売却済み';x.shipPattern=pat;x.channel=ch;x.salePrice=price;x.profit=calc.profit;x.shipDate=today;x.saleDate=today;x.home=false;computeProfits(x);
   state.orders.push({id:orderId,mainItemId:x.id,date:today,channel:ch,mainPrice:price,mainCost:itemTotalCost(x),mainFee:calc.fee,mainProfit:calc.profit,shipping:calc.shipping,accessories:[],totalRevenue:price,totalCost:itemTotalCost(x),fee:calc.fee,profit:calc.profit,status:'有効'});
-  logAction('出荷',x.id,x.name,ch+' 注文総額 '+price+'円 / 利益 '+calc.profit+'円 / '+method+'('+pat+')',{item:before,orderId:orderId});
+  var shippingUrl=DEMO_MODE?'':shipmentManagerUrl(x,orderId,ch,method);
+  logAction('出荷',x.id,x.name,ch+' 注文総額 '+price+'円 / 利益 '+calc.profit+'円 / '+method+'('+pat+')',{item:before,orderId:orderId,shippingUrl:shippingUrl});
   var ls=x.listings||{},others=channelNames().filter(function(n){return n!==ch&&isUrl(ls[n]);});
   state.delist=state.delist||[];others.forEach(function(n){state.delist.push({id:x.id,name:x.name,channel:n,url:ls[n],at:today});});
   save();
@@ -1252,13 +1260,17 @@ function doShip(sendLine){var x=SEL.ship;if(!x)return;
   if(others.length){out+='<div class="acc-alert"><b>🔻 他サイトの出品を取り下げてください</b></div>';out+=others.map(function(n){return '<p><a class="btn accent" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="'+esc(ls[n])+'">🔻 '+esc(n)+' の出品を開く ↗</a></p>';}).join('');}
   var fullText=msg+(directImg(x.photo)?('\n商品写真：'+directImg(x.photo)):'');
   var openUrl='https://line.me/R/msg/text/?'+encodeURIComponent(fullText);
-  if(sendLine===false){out+='<p class="muted">LINEは開いていません。</p>';}
+  if(shippingUrl){
+    if(sendLine==='shipping'){try{window.open(shippingUrl,'_blank','noopener');}catch(e){}}
+    out+='<p>'+shipmentManagerLink(shippingUrl,'発送管理に登録・再試行 ↗')+'</p>';
+  }
+  if(sendLine===false||sendLine==='shipping'){out+='<p class="muted">LINEは開いていません。</p>';}
   else if(DEMO_MODE){out+='<p class="muted">デモのためLINEは開きません。実際の出荷依頼文：</p><div class="msgbox">'+esc(fullText)+'</div>';}
   else{try{window.open(openUrl,'_blank');}catch(e){}out+='<p><a class="btn accent" style="text-decoration:none;display:inline-block" target="_blank" href="'+openUrl+'">📩 LINEを開く</a></p>';}
   if(x.photo)out+='<img src="'+esc(x.photo)+'" style="max-width:220px;border-radius:8px">';
-  $('shipOut').innerHTML=out;$('shipGo').disabled=true;$('shipOnlyGo').disabled=true;$('shipGo').textContent='完了（差引済み）';renderDelist();renderManage();renderShipList();renderDash(dashFromStock());refreshOpenLogs();toast('出荷依頼を記録しました');}
+  $('shipOut').innerHTML=out;$('shipGo').disabled=true;$('shipOnlyGo').disabled=true;$('shipManageGo').disabled=true;$('shipGo').textContent='完了（差引済み）';renderDelist();renderManage();renderShipList();renderDash(dashFromStock());refreshOpenLogs();toast('出荷依頼を記録しました');}
 
-function mapLog(g){return {logId:g.id,date:g.at,type:g.type,id:g.item_id,name:g.name,detail:g.detail,state:g.state};}
+function mapLog(g){return {logId:g.id,date:g.at,type:g.type,id:g.item_id,name:g.name,detail:g.detail,state:g.state,shippingUrl:g.revert&&g.revert.shippingUrl};}
 function loadLogs(){document.getElementById('logBody').innerHTML=logsTable(state.logs.slice().reverse().slice(0,80).map(mapLog));}
 function loadLogInto(kind){var type={buy:'仕入れ',manage:'編集',ship:'出荷'}[kind];document.getElementById('logbox-'+kind).innerHTML=logsTable(state.logs.filter(function(g){return g.type===type;}).slice().reverse().slice(0,80).map(mapLog));}
 function toggleLog(kind){var box=document.getElementById('logbox-'+kind),car=document.getElementById('logcaret-'+kind);if(box.style.display==='none'){box.style.display='block';car.textContent='▲';loadLogInto(kind);}else{box.style.display='none';car.textContent='▼';}}
