@@ -225,7 +225,7 @@
   </section>
 
   <section id="v-settings" class="view">
-    <div class="card"><p class="muted" style="margin:0">アプリ版数：<b id="appVer">2026-12-16b</b></p></div>
+    <div class="card"><p class="muted" style="margin:0">アプリ版数：<b id="appVer">2026-12-16c</b></p></div>
     <div class="card"><h2>☁ クラウド同期（複数端末で共有）</h2>
       <p class="muted">Apps ScriptのウェブアプリURLと合言葉を入れ「接続」。空なら端末内のみ保存。</p>
       <label>ウェブアプリURL（/exec）</label><input id="cloudUrlInput" placeholder="https://script.google.com/macros/s/xxxx/exec">
@@ -1275,7 +1275,14 @@ function loadLogs(){document.getElementById('logBody').innerHTML=logsTable(state
 function loadLogInto(kind){var type={buy:'仕入れ',manage:'編集',ship:'出荷'}[kind];document.getElementById('logbox-'+kind).innerHTML=logsTable(state.logs.filter(function(g){return g.type===type;}).slice().reverse().slice(0,80).map(mapLog));}
 function toggleLog(kind){var box=document.getElementById('logbox-'+kind),car=document.getElementById('logcaret-'+kind);if(box.style.display==='none'){box.style.display='block';car.textContent='▲';loadLogInto(kind);}else{box.style.display='none';car.textContent='▼';}}
 function refreshOpenLogs(){['buy','manage','ship'].forEach(function(k){var box=document.getElementById('logbox-'+k);if(box&&box.style.display!=='none')loadLogInto(k);});}
-function undo(logId){if(!confirm('この操作を取り消し（削除）しますか？'))return;var g=state.logs.filter(function(x){return x.id===logId;})[0];if(!g||g.state==='取消済'){toast('取り消せません');return;}
+function undo(logId){
+  var g=state.logs.find(function(x){return x.id===logId;});
+  if(!g||g.state==='取消済'){toast('取り消せません');return;}
+  var prompt='この操作を取り消し（削除）しますか？';
+  if(g.type==='出荷'&&g.revert&&g.revert.shippingUrl){
+    prompt+='\n発送管理に依頼を保存済みの場合は、発送管理側でも取り消してください。';
+  }
+  if(!confirm(prompt))return;
   if(g.type==='仕入れ'){var it=state.items.filter(function(x){return x.id===g.item_id;})[0];if(it&&it.status==='売却済み'){toast('売却済みのため取消不可。先に出荷ログを取消してください');return;}state.items=state.items.filter(function(x){return x.id!==g.item_id;});STOCK=state.items;}
   else if(g.type==='出荷'){var solo=!!(g.revert&&g.revert.kind==='accessory-standalone');if(!solo)state.delist=(state.delist||[]).filter(function(d){return d.id!==g.item_id;});
     var it2=solo?null:state.items.filter(function(x){return x.id===g.item_id;})[0],ord=g.revert&&g.revert.orderId?(state.orders||[]).filter(function(o){return o.id===g.revert.orderId&&o.status!=='取消済';})[0]:null;
