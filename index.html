@@ -187,6 +187,7 @@
       <button class="btn accent" id="shipGo" onclick="doShip(true)">✅ 在庫から差引 ＆ LINEを開く</button>
       <button class="btn ghost" id="shipOnlyGo" onclick="doShip(false)">在庫差引のみ</button>
       <button class="btn accent" id="shipManageGo" onclick="doShip('shipping')">在庫差引 ＆ 発送管理を開く</button>
+      <p class="muted">発送管理を初めて使う端末では、先に管理者専用URLで初回設定を済ませてください。</p>
       <div id="shipOut"></div>
     </div>
     <div id="manageList"><div class="loading">読み込み中…</div></div>
@@ -225,7 +226,7 @@
   </section>
 
   <section id="v-settings" class="view">
-    <div class="card"><p class="muted" style="margin:0">アプリ版数：<b id="appVer">2026-12-16c</b></p></div>
+    <div class="card"><p class="muted" style="margin:0">アプリ版数：<b id="appVer">2026-12-21a</b></p></div>
     <div class="card"><h2>☁ クラウド同期（複数端末で共有）</h2>
       <p class="muted">Apps ScriptのウェブアプリURLと合言葉を入れ「接続」。空なら端末内のみ保存。</p>
       <label>ウェブアプリURL（/exec）</label><input id="cloudUrlInput" placeholder="https://script.google.com/macros/s/xxxx/exec">
@@ -815,7 +816,8 @@ async function doShip(){var x=SEL.ship;if(!x)return;var ch=$('shipChannel').valu
 function fmtDateTime(s){if(!s)return '';var d=new Date(s);if(isNaN(d))return s;var p=function(n){return ('0'+n).slice(-2);};return p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());}
 function mapLog(g){return {logId:g.id,date:fmtDateTime(g.at),type:g.type,id:g.item_id,name:g.name,detail:g.detail,state:g.state};}
 function pill2(t){var c=(t==='仕入れ')?'未販売':(t==='出荷')?'販売中':'ステイ';return '<span class="pill '+c+'">'+esc(t)+'</span>';}
-function logsTable(logs){if(!logs.length)return '<div class="loading">ログはありません</div>';var rows=logs.map(function(g){var act=(g.state==='取消済')?'<span class="muted">取消済</span>':'<button class="btn danger sm" onclick="undo('+g.logId+')">削除</button>';if(!DEMO_MODE&&g.type==='出荷'&&g.state!=='取消済'&&typeof g.shippingUrl==='string'&&g.shippingUrl.indexOf('https://script.google.com/macros/s/AKfycbzT3QXonaeT6gRjxGaUnmaOCKIOd6rMfHv1ZarWPR-eYXD9VFbs9-pkejyPoP86VbBcrQ/exec#instrument=')===0)act+=' '+shipmentManagerLink(g.shippingUrl,'発送管理へ');return '<tr><td>'+esc(g.date)+'</td><td>'+pill2(g.type)+'</td><td style="font-family:monospace">'+esc(g.id)+'</td><td>'+esc(g.name)+'</td><td>'+esc(g.detail)+'</td><td>'+act+'</td></tr>';}).join('');return '<table><tr><th>日時</th><th>種別</th><th>ID</th><th>商品名</th><th>内容</th><th></th></tr>'+rows+'</table>';}
+function logsTable(logs){if(!logs.length)return '<div class="loading">ログはありません</div>';var rows=logs.map(function(g){var act=(g.state==='取消済')?'<span class="muted">取消済</span>':'<button class="btn danger sm" onclick="undo('+g.logId+')">削除</button>';var retryUrl=!DEMO_MODE&&g.type==='出荷'&&g.state!=='取消済'?historyShipmentUrl(g.shippingUrl):'';
+    if(retryUrl)act+=' '+shipmentManagerLink(retryUrl,'発送管理へ');return '<tr><td>'+esc(g.date)+'</td><td>'+pill2(g.type)+'</td><td style="font-family:monospace">'+esc(g.id)+'</td><td>'+esc(g.name)+'</td><td>'+esc(g.detail)+'</td><td>'+act+'</td></tr>';}).join('');return '<table><tr><th>日時</th><th>種別</th><th>ID</th><th>商品名</th><th>内容</th><th></th></tr>'+rows+'</table>';}
 function loadLogs(){$('logBody').innerHTML='<div class="loading">読み込み中…</div>';sb.from('logs').select('*').order('id',{ascending:false}).limit(50).then(function(r){$('logBody').innerHTML=logsTable((r.data||[]).map(mapLog));});}
 function toggleLog(kind){var box=$('logbox-'+kind),car=$('logcaret-'+kind);if(box.style.display==='none'){box.style.display='block';car.textContent='▲';loadLogInto(kind);}else{box.style.display='none';car.textContent='▼';}}
 function loadLogInto(kind){var box=$('logbox-'+kind),type={buy:'仕入れ',manage:'編集',ship:'出荷'}[kind];box.innerHTML='<div class="loading">読み込み中…</div>';sb.from('logs').select('*').eq('type',type).order('id',{ascending:false}).limit(50).then(function(r){box.innerHTML=logsTable((r.data||[]).map(mapLog));});}
@@ -1233,10 +1235,51 @@ async function doPhotoUpload(id,file){toast('写真を処理中…');var dataUrl
   save();var ph=document.querySelector('#it-'+id+' .ph');if(ph){if(document.getElementById('showImg').checked){ph.style.backgroundImage='url('+it.photo+')';ph.innerHTML='';}else ph.innerHTML='写真あり<span>📷変更</span>';}toast('写真を登録しました');}
 
 function shipmentManagerLink(url,label){return '<a class="btn accent sm" target="_blank" rel="noopener" href="'+esc(url)+'">'+label+'</a>';}
-function shipmentManagerUrl(item,orderId,channel,method){
-  var base='https://script.google.com/macros/s/AKfycbzT3QXonaeT6gRjxGaUnmaOCKIOd6rMfHv1ZarWPR-eYXD9VFbs9-pkejyPoP86VbBcrQ/exec';
+var SHIPPING_MANAGER_BASE='https://ponpon-oh.github.io/shipping-management-demo/live/';
+// Only assign places for the agreed services. Unknown patterns stay selectable.
+function instrumentStore(method,patternName){
+  var service=String(patternName||'').normalize('NFKC').replace(/\s/g,'');
+  var selected=String(method||'').normalize('NFKC').replace(/\s/g,'');
+  function place(v){
+    if(/^(宅急便コンパクト|ネコポス|宅急便(?:\d+サイズ|\d+)?)$/.test(v))return 'ファミリーマート';
+    if(/^(ゆうパケットプラス|ゆうパック(?:\d+サイズ|\d+)?)$/.test(v))return 'ローソン';
+    if(v==='ゆうパケットポスト')return 'ポスト投函';
+    return '';
+  }
+  var byPattern=place(service),byMethod=place(selected);
+  if(byPattern&&byMethod&&byPattern!==byMethod)return '';
+  return byPattern||byMethod;
+}
+function shipmentManagerUrl(item,orderId,channel,method,patternName){
   var photo=/^https?:\/\//i.test(item.photo||'')?String(item.photo).slice(0,2048):'';
-  return base+'#instrument='+encodeURIComponent(JSON.stringify({sourceOrderId:orderId,code:String(item.id),name:[item.maker,item.name].filter(Boolean).join(' ').slice(0,100),platform:String(channel).slice(0,100),method:String(method||'').slice(0,100),photoUrl:photo}));
+  var payload={
+    sourceOrderId:orderId,
+    code:String(item.id),
+    name:[item.maker,item.name].filter(Boolean).join(' ').slice(0,100),
+    platform:String(channel).slice(0,100),
+    method:String(method||'').slice(0,100),
+    patternName:String(patternName||'').slice(0,100),
+    photoUrl:photo
+  };
+  var store=instrumentStore(method,patternName);
+  if(store)payload.store=store;
+  return instrumentLink(payload);
+}
+function instrumentLink(data){
+  return SHIPPING_MANAGER_BASE+'#instrument='+encodeURIComponent(JSON.stringify(data));
+}
+function historyShipmentUrl(saved){
+  if(typeof saved!=='string'||!/^https:\/\/(?:script\.google\.com\/macros\/s\/[\w-]+\/exec|ponpon-oh\.github\.io\/shipping-management-demo\/live\/)#instrument=/.test(saved))return '';
+  try{
+    var original=JSON.parse(decodeURIComponent(saved.split('#instrument=')[1]));
+    if(!original||!['sourceOrderId','code','name'].every(function(k){return typeof original[k]==='string'&&original[k].trim();}))return '';
+    var payload={};
+    ['sourceOrderId','code','name','platform','method','patternName','photoUrl'].forEach(function(k){
+      payload[k]=typeof original[k]==='string'?original[k]:'';
+    });
+    if(typeof original.store==='string'&&original.store.trim())payload.store=original.store;
+    return instrumentLink(payload);
+  }catch(e){return '';}
 }
 function doShip(sendLine){var x=SEL.ship;if(!x)return;
   if(x.status==='売却済み'){toast('この本体は出荷済みです');return;}
@@ -1251,7 +1294,7 @@ function doShip(sendLine){var x=SEL.ship;if(!x)return;
   var before={status:x.status,shipPattern:x.shipPattern,channel:x.channel,salePrice:x.salePrice,profit:x.profit,shipDate:x.shipDate,saleDate:x.saleDate,home:x.home};
   x.status='売却済み';x.shipPattern=pat;x.channel=ch;x.salePrice=price;x.profit=calc.profit;x.shipDate=today;x.saleDate=today;x.home=false;computeProfits(x);
   state.orders.push({id:orderId,mainItemId:x.id,date:today,channel:ch,mainPrice:price,mainCost:itemTotalCost(x),mainFee:calc.fee,mainProfit:calc.profit,shipping:calc.shipping,accessories:[],totalRevenue:price,totalCost:itemTotalCost(x),fee:calc.fee,profit:calc.profit,status:'有効'});
-  var shippingUrl=DEMO_MODE?'':shipmentManagerUrl(x,orderId,ch,method);
+  var shippingUrl=DEMO_MODE?'':shipmentManagerUrl(x,orderId,ch,method,pat);
   logAction('出荷',x.id,x.name,ch+' 注文総額 '+price+'円 / 利益 '+calc.profit+'円 / '+method+'('+pat+')',{item:before,orderId:orderId,shippingUrl:shippingUrl});
   var ls=x.listings||{},others=channelNames().filter(function(n){return n!==ch&&isUrl(ls[n]);});
   state.delist=state.delist||[];others.forEach(function(n){state.delist.push({id:x.id,name:x.name,channel:n,url:ls[n],at:today});});
